@@ -5,8 +5,8 @@ import { financeService } from '../../../services/finance.service'
 import type { FinancialMonthlySummary } from '../../../types/financial-summary.types'
 import { shouldAffectFinancialReports } from '../../../utils/transaction-reports'
 import { parseTransactionDate } from '../dashboard-calculations'
-import { toMonthRef } from './dashboard-summary.utils'
-import type { NormalizedTransaction, PeriodTotals } from '../types'
+import { calculateReportMonthTotals, toIsoDate, toMonthRef } from './dashboard-summary.utils'
+import type { NormalizedTransaction } from '../types'
 
 const normalizeDashboardTransactions = (transactions: Awaited<ReturnType<typeof financeService.getTransactions>>): NormalizedTransaction[] =>
   transactions
@@ -26,55 +26,6 @@ const normalizeDashboardTransactions = (transactions: Awaited<ReturnType<typeof 
     .filter((item): item is NormalizedTransaction => item !== null)
 
 const MONEY_TOLERANCE = 0.01
-
-const toIsoDate = (date: Date): string =>
-  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-
-const isOpenFutureTransaction = (dateValue: string, isConfirmed: boolean, todayDate: string): boolean =>
-  dateValue > todayDate && !isConfirmed
-
-const calculateReportMonthTotals = (
-  transactions: NormalizedTransaction[],
-  year: number,
-  month: number,
-  todayDate: string
-): PeriodTotals => {
-  return transactions.reduce<PeriodTotals>((totals, item) => {
-    let occurrenceDate = item.date.slice(0, 10)
-    let occurrenceConfirmed = item.isConfirmed
-
-    if (!(item.year === year && item.month === month)) {
-      if (item.type !== 'saida' || !item.isMonthlyCost) {
-        return totals
-      }
-
-      const isAfterStartMonth = year > item.year || (year === item.year && month >= item.month)
-      if (!isAfterStartMonth) {
-        return totals
-      }
-
-      const lastDayInTargetMonth = new Date(year, month, 0).getDate()
-      const adjustedDay = Math.min(item.day, lastDayInTargetMonth)
-      occurrenceDate = `${year}-${String(month).padStart(2, '0')}-${String(adjustedDay).padStart(2, '0')}`
-      if (item.monthlyEndDate && occurrenceDate > item.monthlyEndDate) {
-        return totals
-      }
-      occurrenceConfirmed = Boolean(item.isConfirmed) && occurrenceDate <= todayDate
-    }
-
-    if (isOpenFutureTransaction(occurrenceDate, occurrenceConfirmed, todayDate)) {
-      return totals
-    }
-
-    if (item.type === 'entrada') {
-      totals.revenue += item.amount
-    } else {
-      totals.expense += item.amount
-    }
-    totals.profit = totals.revenue - totals.expense
-    return totals
-  }, { revenue: 0, expense: 0, profit: 0 })
-}
 
 const amountsDiffer = (left: number, right: number): boolean => Math.abs(left - right) > MONEY_TOLERANCE
 
@@ -103,7 +54,7 @@ const summariesDifferFromReport = (
   })
 }
 
-export const useDashboardSources = (currentYear: number, selectedYear: number) => {
+export const useDashboardSources = (currentYear: number, selectedYear: number, comparisonYear: number) => {
   const [transactions, setTransactions] = useState<NormalizedTransaction[]>([])
   const [summariesByYear, setSummariesByYear] = useState<Record<number, FinancialMonthlySummary[]>>({})
   const [businessSettings, setBusinessSettings] = useState<BusinessSettings | null>(null)
@@ -200,30 +151,32 @@ export const useDashboardSources = (currentYear: number, selectedYear: number) =
 
   useEffect(() => {
     const handleFinancialDataUpdated = (): void => {
+      setSummariesByYear((prev) => prev[currentYear] ? { [currentYear]: prev[currentYear] } : {})
       void loadSources({ includeBusiness: false, silent: true })
     }
 
     window.addEventListener('financial-data-updated', handleFinancialDataUpdated)
     return () => window.removeEventListener('financial-data-updated', handleFinancialDataUpdated)
-  }, [loadSources])
+  }, [currentYear, loadSources])
 
   useEffect(() => {
-    if (summariesByYear[selectedYear]) return
+    const year = [selectedYear, comparisonYear].find((value) => value !== currentYear && !summariesByYear[value])
+    if (year === undefined) return
 
     let isMounted = true
     void financialSummaryService
-      .listYear(selectedYear)
+      .listYear(year)
       .then((summaries) => {
-        if (isMounted) setSummariesByYear((prev) => ({ ...prev, [selectedYear]: summaries }))
+        if (isMounted) setSummariesByYear((prev) => ({ ...prev, [year]: summaries }))
       })
       .catch(() => {
-        if (isMounted) setSummariesByYear((prev) => ({ ...prev, [selectedYear]: [] }))
+        if (isMounted) setSummariesByYear((prev) => ({ ...prev, [year]: [] }))
       })
 
     return () => {
       isMounted = false
     }
-  }, [selectedYear, summariesByYear])
+  }, [selectedYear, comparisonYear, currentYear, summariesByYear])
 
   const refreshSummaries = async (): Promise<void> => {
     setIsRefreshingSummaries(true)

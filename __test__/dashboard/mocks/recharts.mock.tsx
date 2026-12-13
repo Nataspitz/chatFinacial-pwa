@@ -5,7 +5,7 @@ type GenericProps = Record<string, unknown> & {
 }
 
 let latestBarChartData: Array<Record<string, unknown>> = []
-let latestLineProps: Record<string, unknown> | null = null
+let lines: GenericProps[] = []
 let tooltipPointIndex = 0
 
 const Wrap = ({ testId, children }: { testId: string; children?: ReactNode }): JSX.Element => (
@@ -15,7 +15,7 @@ const Wrap = ({ testId, children }: { testId: string; children?: ReactNode }): J
 export const __rechartsMock = {
   reset(): void {
     latestBarChartData = []
-    latestLineProps = null
+    lines = []
     tooltipPointIndex = 0
   },
   setTooltipPointIndex(index: number): void {
@@ -24,8 +24,8 @@ export const __rechartsMock = {
   getLatestBarChartData(): Array<Record<string, unknown>> {
     return latestBarChartData
   },
-  getLatestLineProps(): Record<string, unknown> | null {
-    return latestLineProps
+  getLines(): GenericProps[] {
+    return lines
   }
 }
 
@@ -62,7 +62,9 @@ export const Tooltip = ({ content }: GenericProps): JSX.Element => {
 
 export const Bar = (): JSX.Element => <Wrap testId="mock-bar" />
 
+export const Legend = (): JSX.Element => <Wrap testId="mock-legend" />
+
 export const Line = (props: GenericProps): JSX.Element => {
-  latestLineProps = props
+  lines.push(props)
   return <Wrap testId="mock-line" />
 }

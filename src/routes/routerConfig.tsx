@@ -2,7 +2,6 @@ import { createBrowserRouter, createHashRouter, Navigate, type RouteObject } fro
 import { Layout } from '../components/Layout/Layout'
 import { LoadingState } from '../components/organisms/LoadingState/LoadingState'
 import { useAuth } from '../contexts/AuthContext'
-import { Calendario } from '../pages/Calendario/Calendario'
 import { Chat } from '../pages/Chat/Chat'
 import { Dashboard } from '../pages/Dashboard/Dashboard'
 import { Auditoria } from '../pages/Auditoria/Auditoria'
@@ -72,7 +71,7 @@ const routes: RouteObject[] = [
           },
           {
             path: '/calendario',
-            element: <Calendario />
+            element: <Navigate to="/report" replace />
           },
           {
             path: '/settings',

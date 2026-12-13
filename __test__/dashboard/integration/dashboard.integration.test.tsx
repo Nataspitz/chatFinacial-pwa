@@ -10,14 +10,14 @@ vi.mock('../../../src/pages/Dashboard/hooks/useDashboardData', () => ({
 }))
 
 describe('Dashboard integration', () => {
-  it('renderiza secao de evolucao da receita com os dados carregados', () => {
+  it('renderiza secao de evolucao geral com os dados carregados', () => {
     useDashboardDataMock.mockReturnValue(buildDashboardHookMock())
 
     render(<Dashboard />)
 
     expect(screen.getByText('Dashboard Executiva')).toBeInTheDocument()
-    expect(screen.getByText('Evolução da receita')).toBeInTheDocument()
-    expect(screen.getByText('Faturamento por período (mês ou ano).')).toBeInTheDocument()
+    expect(screen.getByText('Evolução geral')).toBeInTheDocument()
+    expect(screen.getByText('Receitas e despesas por mês ou ano.')).toBeInTheDocument()
   })
 
   it('renderiza estado vazio quando nao ha transacoes', () => {

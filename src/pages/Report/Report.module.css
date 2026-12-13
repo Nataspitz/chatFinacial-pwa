@@ -13,10 +13,15 @@
   animation: reportPageEnter 320ms ease-out;
 }
 
+[data-theme='dark'] .page {
+  --card-bg: #151a22;
+  --card-border: color-mix(in srgb, #ffffff 8%, transparent);
+}
+
 .pageHeader {
-  padding: 22px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--border-color) 88%, transparent);
-  box-shadow: 0 6px 14px color-mix(in srgb, #000 7%, transparent);
+  padding: 22px 0 6px;
+  border-bottom: 0;
+  box-shadow: none;
   gap: var(--report-space-micro);
 }
 
@@ -169,12 +174,14 @@
   display: inline-flex;
   align-items: center;
   gap: var(--report-space-micro);
-  border: 1px solid var(--border-color);
-  border-radius: 14px;
+  border: 0;
+  border-radius: 16px;
   padding: 0 var(--space-3);
   min-height: 46px;
-  background: color-mix(in srgb, var(--bg-secondary) 78%, var(--bg-tertiary));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--bg-primary) 55%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--bg-secondary) 88%, var(--brand-500) 12%), var(--bg-secondary));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, #ffffff 7%, transparent),
+    0 14px 34px color-mix(in srgb, #020617 16%, transparent);
   color: var(--text-muted);
   transition: border-color var(--report-transition-fast), box-shadow var(--report-transition-fast), background-color var(--report-transition-fast);
 }
@@ -212,9 +219,9 @@
 .filterIconButton {
   width: 46px;
   height: 46px;
-  border: 1px solid var(--border-color);
+  border: 0;
   border-radius: 14px;
-  background: var(--bg-secondary);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--bg-secondary) 84%, var(--brand-500) 16%), var(--bg-secondary));
   color: var(--text-primary);
   display: inline-flex;
   align-items: center;
@@ -341,11 +348,14 @@
 }
 
 .section {
-  border: 1px solid var(--card-border);
-  border-radius: 18px;
+  border: 0;
+  border-radius: 20px;
   padding: var(--space-5);
-  background: var(--card-bg);
-  box-shadow: 0 4px 10px color-mix(in srgb, #000 7%, transparent);
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--card-bg) 82%, var(--brand-500) 8%), var(--card-bg) 58%, color-mix(in srgb, var(--bg-primary) 88%, var(--brand-900) 12%));
+  box-shadow:
+    0 22px 54px color-mix(in srgb, #020617 22%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 7%, transparent);
   display: flex;
   flex-direction: column;
   gap: var(--report-space-micro);
@@ -355,14 +365,15 @@
 }
 
 .sectionFuture {
-  border-color: color-mix(in srgb, var(--brand-500) 32%, var(--card-border));
-  background: color-mix(in srgb, var(--card-bg) 92%, var(--brand-500) 8%);
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--card-bg) 76%, var(--brand-500) 18%), var(--card-bg) 62%, color-mix(in srgb, var(--bg-primary) 86%, var(--brand-900) 14%));
 }
 
 .section:hover {
   transform: translateY(-1px);
-  border-color: color-mix(in srgb, var(--brand-500) 34%, var(--card-border));
-  box-shadow: 0 10px 18px color-mix(in srgb, #000 13%, transparent);
+  box-shadow:
+    0 26px 62px color-mix(in srgb, #020617 28%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 8%, transparent);
 }
 
 .section:active {
@@ -473,7 +484,7 @@
 .table th {
   position: sticky;
   top: 0;
-  background: color-mix(in srgb, var(--card-bg) 92%, var(--bg-tertiary));
+  background: color-mix(in srgb, var(--card-bg) 86%, transparent);
   z-index: 1;
   color: var(--text-secondary);
   font-size: var(--text-xs);
@@ -484,15 +495,15 @@
 }
 
 .table tbody tr {
-  background: color-mix(in srgb, var(--bg-secondary) 90%, var(--bg-primary));
-  box-shadow: 0 1px 3px color-mix(in srgb, #000 8%, transparent);
+  background: color-mix(in srgb, var(--bg-secondary) 78%, var(--brand-900) 6%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #ffffff 4%, transparent);
   transition: box-shadow var(--report-transition-fast), background-color var(--report-transition-fast);
   cursor: pointer;
 }
 
 .table tbody tr:hover {
-  background: color-mix(in srgb, var(--bg-secondary) 95%, var(--brand-50));
-  box-shadow: 0 4px 9px color-mix(in srgb, #000 10%, transparent);
+  background: color-mix(in srgb, var(--bg-secondary) 82%, var(--brand-500) 10%);
+  box-shadow: 0 10px 24px color-mix(in srgb, #020617 18%, transparent);
 }
 
 .table tbody tr td:first-child {
@@ -951,24 +962,541 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border: 1px solid color-mix(in srgb, var(--brand-500) 14%, var(--border-color));
-  border-radius: 16px;
+  border: 0;
+  border-radius: 20px;
   padding: var(--space-4) var(--space-5);
   color: var(--text-primary);
-  background: color-mix(in srgb, var(--bg-secondary) 90%, var(--bg-tertiary));
-  box-shadow: 0 6px 16px color-mix(in srgb, #000 8%, transparent);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--bg-secondary) 76%, var(--brand-500) 10%), var(--bg-secondary));
+  box-shadow:
+    0 18px 44px color-mix(in srgb, #020617 18%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 8%, transparent);
   margin-top: calc(var(--space-1) * -1);
   margin-bottom: var(--report-space-base);
 }
 
 .resultHeaderPositive {
-  border-color: color-mix(in srgb, var(--report-positive-strong) 24%, var(--border-color));
-  background: color-mix(in srgb, var(--report-positive-light) 68%, var(--bg-secondary));
+  background: linear-gradient(120deg, color-mix(in srgb, #102821 74%, #16c784 16%), var(--bg-secondary));
 }
 
 .resultHeaderNegative {
-  border-color: color-mix(in srgb, var(--report-negative-strong) 24%, var(--border-color));
-  background: color-mix(in srgb, var(--report-negative-light) 68%, var(--bg-secondary));
+  background: linear-gradient(120deg, color-mix(in srgb, #2a1218 74%, #ef4444 16%), var(--bg-secondary));
+}
+
+.viewSwitcher {
+  width: fit-content;
+  display: inline-flex;
+  gap: 6px;
+  padding: 7px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--bg-secondary) 82%, var(--brand-500) 12%), var(--bg-secondary));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, #ffffff 7%, transparent),
+    0 16px 34px color-mix(in srgb, #020617 16%, transparent);
+}
+
+.viewSwitcherButton {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+}
+
+.viewSwitcherButtonActive {
+  color: #dbe8ff;
+  background: linear-gradient(135deg, #6d38e8, #446cff);
+  box-shadow: 0 12px 24px color-mix(in srgb, var(--brand-500) 24%, transparent);
+}
+
+.calendarLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(360px, 0.75fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.calendarCard,
+.daySidePanel,
+.agendaHero,
+.agendaSummary {
+  border: 0;
+  border-radius: 22px;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--card-bg) 82%, var(--brand-500) 10%), var(--card-bg) 60%, color-mix(in srgb, var(--bg-primary) 88%, var(--brand-900) 12%));
+  box-shadow:
+    0 24px 62px color-mix(in srgb, #020617 24%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 8%, transparent);
+}
+
+.calendarCard {
+  padding: var(--space-5);
+}
+
+.calendarToolbarModern {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.calendarToolbarModern strong {
+  text-transform: capitalize;
+  font-size: var(--text-xl);
+}
+
+.calendarToolbarModern button,
+.agendaWeek > button:first-child,
+.agendaWeek > button:last-child {
+  width: 38px;
+  height: 38px;
+  display: inline-grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--bg-primary) 72%, var(--brand-500) 10%);
+  color: var(--text-primary);
+  border: 0;
+  border-radius: 12px;
+}
+
+.calendarGridModern {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.calendarWeekDay {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.calendarDay {
+  min-height: 118px;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 7px;
+  padding: 12px;
+  border: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg-primary) 80%, var(--brand-900) 6%);
+  color: var(--text-primary);
+  text-align: left;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #ffffff 5%, transparent);
+}
+
+.calendarDayMuted {
+  opacity: 0.42;
+}
+
+.calendarDaySelected {
+  background: linear-gradient(145deg, color-mix(in srgb, #446cff 38%, var(--bg-primary)), color-mix(in srgb, #6d38e8 24%, var(--bg-primary)));
+  box-shadow:
+    0 18px 36px color-mix(in srgb, var(--brand-500) 24%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, #dbe8ff 22%, transparent);
+}
+
+.calendarIncome,
+.calendarExpense {
+  font-size: 0.73rem;
+  overflow-wrap: anywhere;
+}
+
+.calendarIncome {
+  color: #4ade80;
+}
+
+.calendarExpense {
+  color: #fca5a5;
+}
+
+.calendarDay i {
+  width: 7px;
+  height: 7px;
+  margin-top: auto;
+  border-radius: 999px;
+  background: #8fb0ff;
+}
+
+.daySidePanel {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.daySideHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.daySideHeader div {
+  display: grid;
+  gap: 4px;
+}
+
+.daySideHeader span,
+.agendaHero span,
+.agendaSummary span,
+.dayTotals span {
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.daySideHeader button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #c4d7ff, #8fb0ff);
+  color: #0a1630;
+  font-weight: var(--font-weight-bold);
+}
+
+.dayTotals,
+.agendaSummary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.dayTotals article,
+.agendaSummary article {
+  display: grid;
+  gap: 5px;
+  padding: var(--space-3);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg-primary) 76%, var(--brand-500) 8%);
+}
+
+.agendaLayout {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.agendaHero {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.agendaTitleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.agendaTitleRow > div:first-child {
+  display: grid;
+  gap: 4px;
+}
+
+.agendaHero strong {
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  line-height: 1;
+}
+
+.agendaHero p {
+  color: var(--text-secondary);
+}
+
+.agendaHeroTotals {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.agendaHeroTotals article {
+  min-width: 150px;
+  display: grid;
+  gap: 6px;
+  padding: var(--space-3);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg-primary) 76%, var(--brand-500) 8%);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent);
+}
+
+.agendaWeek {
+  display: grid;
+  grid-template-columns: auto repeat(7, minmax(0, 1fr)) auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.agendaDay,
+.agendaDayActive {
+  min-height: 70px;
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  border: 0;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg-primary) 78%, var(--brand-500) 6%);
+  color: var(--text-secondary);
+  font: inherit;
+}
+
+.agendaDayActive {
+  color: #dbe8ff;
+  background: linear-gradient(145deg, #446cff, #6d38e8);
+}
+
+.agendaDay strong,
+.agendaDayActive strong {
+  font-size: var(--text-xl);
+}
+
+.agendaDay i,
+.agendaDayActive i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.75;
+}
+
+.agendaFilterBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.agendaFilterBar > span {
+  color: var(--text-secondary);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+}
+
+.agendaFilter,
+.agendaFilterActive {
+  min-height: 34px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-secondary) 78%, var(--brand-500) 8%);
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #ffffff 7%, transparent);
+}
+
+.agendaFilterActive {
+  color: #dbe8ff;
+  background: linear-gradient(135deg, #6d38e8, #4f7cff);
+}
+
+.agendaTimeline {
+  display: grid;
+  gap: var(--space-5);
+  position: relative;
+  padding-left: 42px;
+}
+
+.agendaTimeline::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 28px;
+  left: 14px;
+  width: 1px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--brand-300) 48%, transparent), color-mix(in srgb, var(--border-color) 42%, transparent));
+}
+
+.agendaCard {
+  position: relative;
+  display: grid;
+  grid-template-columns: 106px 54px minmax(0, 1fr) minmax(180px, auto) 42px;
+  gap: var(--space-4);
+  align-items: center;
+  min-height: 118px;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: 20px;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--card-bg) 84%, var(--brand-500) 10%), var(--card-bg) 62%, color-mix(in srgb, var(--bg-primary) 88%, var(--brand-900) 12%));
+  box-shadow:
+    0 22px 54px color-mix(in srgb, #020617 22%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 8%, transparent);
+}
+
+.agendaCard::before {
+  content: '';
+  position: absolute;
+  left: -34px;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  transform: translateY(-50%);
+  background: #a7c2ff;
+  box-shadow: 0 0 0 5px color-mix(in srgb, #a7c2ff 16%, transparent);
+}
+
+.agendaCardExpense::before {
+  background: #fca5a5;
+  box-shadow: 0 0 0 5px color-mix(in srgb, #fca5a5 16%, transparent);
+}
+
+.agendaTimeRail {
+  display: grid;
+  gap: 4px;
+  color: var(--text-secondary);
+}
+
+.agendaTimeRail span {
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.agendaTimeRail strong {
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+.agendaCardIcon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  color: #67e8f9;
+  background: color-mix(in srgb, #0891b2 22%, var(--bg-primary));
+}
+
+.agendaCardExpense .agendaCardIcon {
+  color: #fecaca;
+  background: color-mix(in srgb, #991b1b 24%, var(--bg-primary));
+}
+
+.agendaCardBody {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.agendaCardBody h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: var(--text-lg);
+  line-height: 1.2;
+}
+
+.agendaCardTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.agendaCardTags span {
+  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-primary) 70%, var(--brand-500) 10%);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.agendaMetaGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 12px;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.agendaMetaGrid span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.agendaMetaGrid svg {
+  flex: 0 0 auto;
+  color: #a7c2ff;
+}
+
+.agendaCardAmount {
+  display: grid;
+  gap: 8px;
+  justify-items: end;
+  color: var(--text-primary);
+}
+
+.agendaCardAmount strong {
+  font-size: clamp(1.35rem, 2.4vw, 2rem);
+  line-height: 1;
+}
+
+.agendaPending,
+.agendaConfirmed {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #fca5a5;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.agendaConfirmed {
+  color: #67e8f9;
+}
+
+.agendaMenuButton {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-primary) 78%, var(--brand-500) 8%);
+  color: var(--text-secondary);
+}
+
+.agendaEditGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.agendaCheck {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.agendaEditActions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--space-2);
+}
+
+.agendaEndMarker {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
 }
 
 .resultHeader span {
@@ -1254,6 +1782,51 @@
 }
 
 @media (max-width: 900px) {
+  .calendarLayout {
+    grid-template-columns: 1fr;
+  }
+
+  .agendaWeek {
+    grid-template-columns: auto repeat(7, minmax(64px, 1fr)) auto;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .agendaTitleRow,
+  .agendaHeroTotals {
+    flex-direction: column;
+  }
+
+  .agendaHeroTotals article {
+    width: 100%;
+  }
+
+  .agendaCard {
+    grid-template-columns: 1fr auto;
+  }
+
+  .agendaTimeRail,
+  .agendaCardIcon,
+  .agendaCardBody,
+  .agendaCardAmount {
+    grid-column: 1 / -1;
+  }
+
+  .agendaCardAmount {
+    justify-items: start;
+  }
+
+  .agendaMenuButton {
+    position: absolute;
+    top: var(--space-3);
+    right: var(--space-3);
+  }
+
+  .agendaMetaGrid,
+  .agendaEditGrid {
+    grid-template-columns: 1fr;
+  }
+
   .table {
     min-width: 700px;
   }
@@ -1266,6 +1839,54 @@
 @media (max-width: 640px) {
   .page {
     gap: var(--report-space-base);
+  }
+
+  .viewSwitcher {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .viewSwitcherButton {
+    justify-content: center;
+    padding: 0 10px;
+  }
+
+  .calendarCard,
+  .daySidePanel,
+  .agendaHero,
+  .agendaSummary {
+    border-radius: 18px;
+  }
+
+  .calendarCard,
+  .daySidePanel,
+  .agendaHero {
+    padding: var(--space-3);
+  }
+
+  .calendarGridModern {
+    gap: 5px;
+  }
+
+  .calendarDay {
+    min-height: 82px;
+    padding: 8px;
+    border-radius: 12px;
+  }
+
+  .calendarIncome,
+  .calendarExpense {
+    display: none;
+  }
+
+  .daySideHeader {
+    flex-direction: column;
+  }
+
+  .dayTotals,
+  .agendaSummary {
+    grid-template-columns: 1fr;
   }
 
   .listHeader {

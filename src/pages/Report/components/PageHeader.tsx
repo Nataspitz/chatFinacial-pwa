@@ -23,7 +23,7 @@ export const PageHeader = ({
   return (
     <PageIntro
       title="Relatório"
-      description="Visualização de transações por conta."
+      description="Visualização de entradas, saídas e lançamentos futuros."
       className={styles.pageHeader}
       action={
         <div className={styles.headerActions}>

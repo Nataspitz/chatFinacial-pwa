@@ -88,7 +88,7 @@ export const Dashboard = (): JSX.Element => {
           periodLabel={dashboard.periodLabel}
           revenue={dashboard.currentTotals.revenue}
           expense={dashboard.currentTotals.expense}
-          executiveProfit={dashboard.executiveCurrentTotals.profit}
+          executiveProfit={dashboard.executiveResultAmount}
           executiveMargin={dashboard.executiveMargin}
           variationAmount={dashboard.profitVariationAmount}
           variationPercent={dashboard.profitVariation}

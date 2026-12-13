@@ -5,10 +5,22 @@
   padding-bottom: var(--space-4);
 }
 
+[data-theme='dark'] .page {
+  --card-bg: #151a22;
+  --card-border: color-mix(in srgb, #ffffff 8%, transparent);
+}
+
 .section {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: 22px;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--card-bg) 84%, var(--brand-500) 8%), var(--card-bg) 62%, color-mix(in srgb, var(--bg-primary) 88%, var(--brand-900) 12%));
+  box-shadow:
+    0 22px 54px color-mix(in srgb, #020617 18%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 7%, transparent);
 }
 
 .auditLinkButton {
@@ -17,13 +29,15 @@
   gap: var(--space-2);
   height: 40px;
   padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid color-mix(in srgb, var(--brand-500) 52%, var(--border-color));
-  background: linear-gradient(145deg, color-mix(in srgb, var(--brand-100) 74%, var(--bg-secondary)), color-mix(in srgb, var(--brand-300) 26%, var(--bg-secondary)));
-  color: color-mix(in srgb, var(--brand-700) 92%, var(--text-primary));
+  border-radius: 12px;
+  border: 0;
+  background: linear-gradient(135deg, #c4d7ff, #8fb0ff);
+  color: #0a1630;
   text-decoration: none;
   font-weight: var(--font-weight-semibold);
-  box-shadow: var(--shadow-sm);
+  box-shadow:
+    0 16px 34px color-mix(in srgb, var(--brand-500) 22%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 44%, transparent);
   transition: border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
 }
 
@@ -51,9 +65,9 @@
   text-transform: capitalize;
   font-size: var(--text-sm);
   padding: 4px 10px;
-  border: 1px solid color-mix(in srgb, var(--brand-500) 18%, var(--border-color));
+  border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--brand-100) 28%, var(--bg-secondary));
+  background: color-mix(in srgb, var(--bg-primary) 70%, var(--brand-500) 10%);
 }
 
 .cardGrid {
@@ -69,15 +83,17 @@
 }
 
 .auditCard {
-  border: 1px solid color-mix(in srgb, var(--brand-500) 18%, var(--border-color));
-  border-radius: var(--radius-md);
+  border: 0;
+  border-radius: 20px;
   padding: var(--space-4);
   background:
-    linear-gradient(145deg, color-mix(in srgb, var(--bg-secondary) 90%, transparent), color-mix(in srgb, var(--brand-50) 46%, var(--bg-secondary)));
+    linear-gradient(145deg, color-mix(in srgb, var(--bg-secondary) 82%, var(--brand-500) 10%), var(--bg-secondary) 62%, color-mix(in srgb, var(--bg-primary) 88%, var(--brand-900) 12%));
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  box-shadow: var(--shadow-sm);
+  box-shadow:
+    0 18px 42px color-mix(in srgb, #020617 16%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 7%, transparent);
   position: relative;
   overflow: hidden;
 }
@@ -86,14 +102,13 @@
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
-  width: 4px;
-  background: linear-gradient(180deg, var(--brand-500), var(--brand-700));
+  width: 5px;
+  background: linear-gradient(180deg, #8fb0ff, #6d38e8);
 }
 
 .skippedCard {
-  border-color: color-mix(in srgb, var(--warning-500) 55%, var(--border-color));
   background:
-    linear-gradient(145deg, color-mix(in srgb, var(--warning-500) 9%, var(--bg-secondary)), color-mix(in srgb, var(--warning-500) 2%, var(--bg-secondary)));
+    linear-gradient(145deg, color-mix(in srgb, var(--warning-500) 16%, var(--bg-secondary)), var(--bg-secondary) 62%, color-mix(in srgb, var(--bg-primary) 88%, var(--warning-500) 8%));
 }
 
 .skippedCard::before {
@@ -128,10 +143,10 @@
   gap: var(--space-2);
   min-height: 38px;
   padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  border: 1px solid color-mix(in srgb, var(--brand-500) 48%, var(--border-color));
-  background: color-mix(in srgb, var(--brand-500) 12%, var(--bg-secondary));
-  color: color-mix(in srgb, var(--brand-700) 92%, var(--text-primary));
+  border-radius: 12px;
+  border: 0;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--brand-500) 34%, var(--bg-primary)), color-mix(in srgb, var(--brand-700) 22%, var(--bg-secondary)));
+  color: #f8fafc;
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
   transition: border-color 0.2s ease, background 0.2s ease;
@@ -204,11 +219,13 @@
 }
 
 .historyItem {
-  border: 1px solid color-mix(in srgb, var(--brand-500) 16%, var(--border-color));
-  border-radius: var(--radius-md);
+  border: 0;
+  border-radius: 18px;
   background:
-    linear-gradient(145deg, color-mix(in srgb, var(--bg-secondary) 92%, transparent), color-mix(in srgb, var(--brand-50) 34%, var(--bg-secondary)));
-  box-shadow: var(--shadow-sm);
+    linear-gradient(145deg, color-mix(in srgb, var(--bg-secondary) 84%, var(--brand-500) 8%), var(--bg-secondary));
+  box-shadow:
+    0 16px 38px color-mix(in srgb, #020617 14%, transparent),
+    inset 0 1px 0 color-mix(in srgb, #ffffff 7%, transparent);
   overflow: hidden;
 }
 
@@ -270,9 +287,9 @@
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3);
-  border: 1px solid color-mix(in srgb, var(--brand-500) 12%, var(--border-color));
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--bg-secondary) 84%, var(--brand-50));
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg-primary) 72%, var(--brand-500) 8%);
 }
 
 .historySliceItem strong {
@@ -306,19 +323,8 @@
   font-weight: var(--font-weight-semibold);
 }
 
-[data-theme='dark'] .auditCard {
-  background:
-    linear-gradient(145deg, color-mix(in srgb, var(--bg-secondary) 96%, transparent), color-mix(in srgb, var(--brand-900) 36%, var(--bg-secondary)));
-}
-
-[data-theme='dark'] .historyItem {
-  background:
-    linear-gradient(145deg, color-mix(in srgb, var(--bg-secondary) 96%, transparent), color-mix(in srgb, var(--brand-900) 28%, var(--bg-secondary)));
-}
-
 [data-theme='dark'] .auditLinkButton {
-  background: linear-gradient(145deg, color-mix(in srgb, var(--brand-900) 76%, var(--bg-secondary)), color-mix(in srgb, var(--brand-700) 30%, var(--bg-secondary)));
-  color: var(--brand-100);
+  color: #0a1630;
 }
 
 @media (max-width: 768px) {

@@ -1,16 +1,13 @@
-﻿import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import {
   buildPerformanceOverviewSeries,
-  buildLastNYearsSeries,
   buildLast12MonthsSeries,
   buildLastNPeriodProfits,
   calculateAccumulatedProfit,
   calculateGrowthPercent,
   calculateMargin,
   calculateMovingAverage,
-  calculatePeriodTotals,
   calculateRoi,
-  getPeriodTransactions,
   getPreviousPeriod,
 } from '../dashboard-calculations'
 import { useDashboardSources } from './useDashboardSources'
@@ -18,6 +15,9 @@ import {
   MONTH_NAMES,
   buildSummaryCurrentYearSeries,
   buildSummaryLineSeries,
+  calculateReportMonthTotals,
+  getYearTotals,
+  toIsoDate,
   formatCurrency,
   formatPercent,
   getSummaryMonth,
@@ -34,7 +34,8 @@ export const useDashboardData = () => {
   const [selectedMonth, setSelectedMonth] = useState(currentMonth)
   const [isHelpPanelOpen, setIsHelpPanelOpen] = useState(false)
   const [isValuesVisible, setIsValuesVisible] = useState(true)
-  const dashboardSources = useDashboardSources(currentYear, selectedYear)
+  const previousPeriod = getPreviousPeriod(mode, selectedYear, selectedMonth)
+  const dashboardSources = useDashboardSources(currentYear, selectedYear, previousPeriod.year)
   const {
     transactions,
     summariesByYear,
@@ -59,58 +60,64 @@ export const useDashboardData = () => {
     }
   }, [availableYears, selectedYear])
 
-
-  const currentPeriodTransactions = useMemo(() => {
-    return getPeriodTransactions(transactions, mode, selectedYear, selectedMonth)
-  }, [transactions, mode, selectedYear, selectedMonth])
-
-  const previousPeriod = useMemo(
-    () => getPreviousPeriod(mode, selectedYear, selectedMonth),
-    [mode, selectedYear, selectedMonth]
-  )
-
-  const previousPeriodTransactions = useMemo(() => {
-    return getPeriodTransactions(transactions, mode, previousPeriod.year, previousPeriod.month)
-  }, [transactions, mode, previousPeriod])
-
+  const today = toIsoDate(new Date())
   const selectedYearSummaries = summariesByYear[selectedYear] ?? []
   const currentYearSummaries = summariesByYear[currentYear] ?? []
   const hasValidSelectedYearSummary = isValidYearSummary(selectedYearSummaries, selectedYear)
   const hasValidCurrentYearSummary = isValidYearSummary(currentYearSummaries, currentYear)
-  const canUseSummaryForSelectedPeriod =
-    hasValidSelectedYearSummary && mode === 'monthly' && previousPeriod.year === selectedYear
-  const summarySource: 'database' | 'fallback' = canUseSummaryForSelectedPeriod ? 'database' : 'fallback'
+  const summarySource: 'database' | 'fallback' = hasValidSelectedYearSummary ? 'database' : 'fallback'
 
-  const currentTotals = useMemo(
-    () => {
-      if (summarySource === 'database') {
-        return toPeriodTotals(getSummaryMonth(selectedYearSummaries, selectedYear, selectedMonth))
-      }
+  const annualSeries = useMemo(() => {
+    if (mode !== 'annual') return []
+    return Array.from({ length: 6 }, (_, index) => {
+      const year = selectedYear - 5 + index
+      const totals = getYearTotals(transactions, summariesByYear[year] ?? [], year, today)
+      return { label: String(year), year, month: 12, ...totals }
+    })
+  }, [mode, selectedYear, summariesByYear, today, transactions])
 
-      return calculatePeriodTotals(currentPeriodTransactions)
-    },
-    [currentPeriodTransactions, mode, selectedMonth, selectedYear, selectedYearSummaries, summarySource]
-  )
-  const previousTotals = useMemo(
-    () => {
-      if (summarySource === 'database') {
-        return toPeriodTotals(getSummaryMonth(selectedYearSummaries, previousPeriod.year, previousPeriod.month))
-      }
+  const [currentTotals, previousTotals] = useMemo(() => {
+    if (mode === 'annual') {
+      return [annualSeries[annualSeries.length - 1], annualSeries[annualSeries.length - 2]]
+    }
 
-      return calculatePeriodTotals(previousPeriodTransactions)
-    },
-    [previousPeriod, previousPeriodTransactions, selectedYearSummaries, summarySource]
-  )
+    const monthTotals = (year: number, month: number) => {
+      const summaries = summariesByYear[year] ?? []
+      return isValidYearSummary(summaries, year)
+        ? toPeriodTotals(getSummaryMonth(summaries, year, month))
+        : calculateReportMonthTotals(transactions, year, month, today)
+    }
+    return [
+      monthTotals(selectedYear, selectedMonth),
+      monthTotals(previousPeriod.year, previousPeriod.month)
+    ]
+  }, [annualSeries, mode, previousPeriod.month, previousPeriod.year, selectedMonth, selectedYear, summariesByYear, today, transactions])
 
-  const executiveCurrentTotals = useMemo(
-    () => currentTotals,
-    [currentTotals]
-  )
+  const executiveCurrentTotals = currentTotals
+  const executivePreviousTotals = previousTotals
 
-  const executivePreviousTotals = useMemo(
-    () => previousTotals,
-    [previousTotals]
-  )
+  const executiveResultAmount = useMemo(() => {
+    if (mode !== 'annual') {
+      return executiveCurrentTotals.profit
+    }
+
+    const balanceMonth = selectedYear === currentYear ? currentMonth : 12
+    const balanceSummary = getSummaryMonth(selectedYearSummaries, selectedYear, balanceMonth)
+    if (balanceSummary?.calculatedAt) {
+      return balanceSummary.accountBalance
+    }
+
+    const baseAmount = selectedYear === currentYear ? businessSettings?.account_balance_base_amount ?? 0 : 0
+    return baseAmount + executiveCurrentTotals.profit
+  }, [
+    businessSettings?.account_balance_base_amount,
+    currentMonth,
+    currentYear,
+    executiveCurrentTotals.profit,
+    mode,
+    selectedYear,
+    selectedYearSummaries
+  ])
 
   const profitVariationAmount = useMemo(
     () => executiveCurrentTotals.profit - executivePreviousTotals.profit,
@@ -182,19 +189,18 @@ export const useDashboardData = () => {
   }, [transactions, mode, selectedYear, summarySource])
 
   const lineSeries = useMemo(() => {
-    if (summarySource === 'database') {
-      return buildSummaryLineSeries(selectedYearSummaries)
-    }
+    if (mode === 'annual') return annualSeries
+    if (summarySource === 'database') return buildSummaryLineSeries(selectedYearSummaries)
 
-    if (mode === 'annual') {
-      return buildLastNYearsSeries(transactions, selectedYear, 6)
-    }
-
-    return buildLast12MonthsSeries(transactions, selectedYear, selectedMonth)
-  }, [mode, selectedMonth, selectedYear, selectedYearSummaries, summarySource, transactions])
+    return buildLast12MonthsSeries(
+      (year, month) => calculateReportMonthTotals(transactions, year, month, today),
+      selectedYear,
+      selectedMonth
+    )
+  }, [annualSeries, mode, selectedMonth, selectedYear, selectedYearSummaries, summarySource, today, transactions])
 
   const healthSnapshot = useMemo<HealthSnapshot>(() => {
-    const periodProfits = summarySource === 'database'
+    const periodProfits = mode === 'annual' || summarySource === 'database'
       ? lineSeries.slice(-3).map((item) => item.profit)
       : buildLastNPeriodProfits(transactions, mode, selectedYear, selectedMonth, 3)
     const averageProfitLast3 = periodProfits.reduce((acc, value) => acc + value, 0) / periodProfits.length
@@ -271,6 +277,7 @@ export const useDashboardData = () => {
     currentTotals,
     error,
     executiveCurrentTotals,
+    executiveResultAmount,
     executiveMargin,
     expenseGrowth,
     hasDataInSelection,

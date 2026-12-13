@@ -156,14 +156,22 @@ export const getPeriodTransactions = (
   transactions: NormalizedTransaction[],
   mode: 'annual' | 'monthly',
   year: number,
-  month: number
+  month: number,
+  options?: { cutoffTime?: number | null }
 ): NormalizedTransaction[] => {
+  const cutoffTime = options?.cutoffTime ?? null
+
   if (mode === 'annual') {
-    return transactions.filter((item) => item.year === year)
+    return Array.from({ length: 12 }, (_, index) => index + 1)
+      .flatMap((targetMonth) => getPeriodTransactions(transactions, 'monthly', year, targetMonth, { cutoffTime }))
   }
 
   return transactions.flatMap((item) => {
     if (item.year === year && item.month === month) {
+      if (cutoffTime !== null && item.parsedDate.getTime() > cutoffTime) {
+        return []
+      }
+
       return [item]
     }
 
@@ -186,6 +194,11 @@ export const getPeriodTransactions = (
     const lastDayInTargetMonth = new Date(year, month, 0).getDate()
     const adjustedDay = Math.min(baseDate.getDate(), lastDayInTargetMonth)
     const generatedDate = new Date(year, month - 1, adjustedDay)
+    const endDate = item.monthlyEndDate && parseTransactionDate(item.monthlyEndDate)
+    if (endDate && generatedDate > endDate) return []
+    if (cutoffTime !== null && generatedDate.getTime() > cutoffTime) {
+      return []
+    }
 
     return [
       {
@@ -216,7 +229,7 @@ export const getPreviousPeriod = (
 }
 
 export const buildLast12MonthsSeries = (
-  transactions: NormalizedTransaction[],
+  getMonthTotals: (year: number, month: number) => PeriodTotals,
   endYear: number,
   endMonth: number
 ): TimePoint[] => {
@@ -226,8 +239,7 @@ export const buildLast12MonthsSeries = (
     const date = new Date(endYear, endMonth - 1 - i, 1)
     const year = date.getFullYear()
     const month = date.getMonth() + 1
-    const current = transactions.filter((item) => item.year === year && item.month === month)
-    const totals = calculatePeriodTotals(current)
+    const totals = getMonthTotals(year, month)
 
     result.push({
       label: `${String(month).padStart(2, '0')}/${String(year).slice(-2)}`,

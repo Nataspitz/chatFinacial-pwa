@@ -2,7 +2,6 @@ import { NavLink } from 'react-router-dom'
 import {
   FiAlertCircle,
   FiBarChart2,
-  FiCalendar,
   FiCreditCard,
   FiGrid,
   FiLogOut,
@@ -22,12 +21,11 @@ interface NavigationItem {
 
 const primaryLinks: NavigationItem[] = [
   { to: '/dashboard', label: 'Dashboard', Icon: FiGrid },
-  { to: '/report', label: 'Report', Icon: FiBarChart2 },
+  { to: '/report', label: 'Relatório', Icon: FiBarChart2 },
   { to: '/goals', label: 'Planejamento', Icon: FiCreditCard },
   { to: '/notificacoes', label: 'Notificações', Icon: FiAlertCircle },
   { to: '/auditoria', label: 'Auditoria', Icon: FiShield },
-  { to: '/chat', label: 'Chat', Icon: FiMessageCircle },
-  { to: '/calendario', label: 'Calendário', Icon: FiCalendar }
+  { to: '/chat', label: 'Chat', Icon: FiMessageCircle }
 ]
 
 const mobileLinks = primaryLinks.filter((link) => link.to !== '/chat')

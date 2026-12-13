@@ -1,5 +1,5 @@
 import type { FinancialMonthlySummary } from '../../../types/financial-summary.types'
-import type { PerformanceOverviewPoint, PeriodTotals, TimePoint } from '../types'
+import type { NormalizedTransaction, PerformanceOverviewPoint, PeriodTotals, TimePoint } from '../types'
 
 export const MONTH_NAMES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
 
@@ -33,10 +33,74 @@ export const toPeriodTotals = (summary: FinancialMonthlySummary | null): PeriodT
   profit: summary?.resultBalance ?? 0
 })
 
-export const sumSummaryTotals = (summaries: FinancialMonthlySummary[]): PeriodTotals => {
-  const revenue = summaries.reduce((acc, item) => acc + item.totalEntries, 0)
-  const expense = summaries.reduce((acc, item) => acc + item.totalOutcomes, 0)
-  return { revenue, expense, profit: revenue - expense }
+export const toIsoDate = (date: Date): string =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+
+const isOpenFutureTransaction = (dateValue: string, isConfirmed: boolean, todayDate: string): boolean =>
+  dateValue > todayDate && !isConfirmed
+
+export const calculateReportMonthTotals = (
+  transactions: NormalizedTransaction[],
+  year: number,
+  month: number,
+  todayDate: string
+): PeriodTotals => {
+  return transactions.reduce<PeriodTotals>((totals, item) => {
+    if (item.type === 'saida' && item.isMonthlyCost && !item.isConfirmed) return totals
+    let occurrenceDate = item.date.slice(0, 10)
+    let occurrenceConfirmed = item.isConfirmed
+
+    if (!(item.year === year && item.month === month)) {
+      if (item.type !== 'saida' || !item.isMonthlyCost) {
+        return totals
+      }
+
+      const isAfterStartMonth = year > item.year || (year === item.year && month >= item.month)
+      if (!isAfterStartMonth) {
+        return totals
+      }
+
+      const lastDayInTargetMonth = new Date(year, month, 0).getDate()
+      const adjustedDay = Math.min(item.day, lastDayInTargetMonth)
+      occurrenceDate = `${year}-${String(month).padStart(2, '0')}-${String(adjustedDay).padStart(2, '0')}`
+      occurrenceConfirmed = Boolean(item.isConfirmed) && occurrenceDate <= todayDate
+    }
+
+    if (item.isMonthlyCost && item.monthlyEndDate && occurrenceDate > item.monthlyEndDate) return totals
+    if (isOpenFutureTransaction(occurrenceDate, occurrenceConfirmed, todayDate)) {
+      return totals
+    }
+
+    if (item.type === 'entrada') {
+      totals.revenue += item.amount
+    } else {
+      totals.expense += item.amount
+    }
+    totals.profit = totals.revenue - totals.expense
+    return totals
+  }, { revenue: 0, expense: 0, profit: 0 })
+}
+
+export const sumMonthlyTotals = (months: PeriodTotals[]): PeriodTotals => {
+  const revenue = months.reduce((sum, month) => sum + Math.round(month.revenue * 100), 0)
+  const expense = months.reduce((sum, month) => sum + Math.round(month.expense * 100), 0)
+  return { revenue: revenue / 100, expense: expense / 100, profit: (revenue - expense) / 100 }
+}
+
+export const getYearTotals = (
+  transactions: NormalizedTransaction[],
+  summaries: FinancialMonthlySummary[],
+  year: number,
+  today: string
+): PeriodTotals => {
+  if (isValidYearSummary(summaries, year)) {
+    return sumMonthlyTotals(summaries.map(toPeriodTotals))
+  }
+
+  const relevant = transactions.filter((item) => item.year === year || (item.isMonthlyCost && item.year < year))
+  return sumMonthlyTotals(MONTH_NAMES.map((_, index) =>
+    calculateReportMonthTotals(relevant, year, index + 1, today)
+  ))
 }
 
 export const buildSummaryCurrentYearSeries = (

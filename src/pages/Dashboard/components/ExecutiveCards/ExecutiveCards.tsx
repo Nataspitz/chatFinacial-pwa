@@ -34,8 +34,8 @@ export const ExecutiveCards = ({ revenue, expense, profit, margin, variation, va
       variant: 'expense'
     },
     {
-      explanation: 'Resultado final: receita menos despesa.',
-      label: 'Lucro líquido',
+      explanation: 'Resultado financeiro final do período selecionado.',
+      label: 'Resultado final',
       value: profit,
       tone: 'neutral',
       variant: 'balance'

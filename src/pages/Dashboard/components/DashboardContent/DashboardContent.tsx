@@ -87,7 +87,7 @@ export const DashboardContent = ({
       </SectionContainer>
 
       <div className={styles.twoColumns}>
-        <SectionContainer title="Evolução da receita" description="Faturamento por período (mês ou ano).">
+        <SectionContainer title="Evolução geral" description="Receitas e despesas por mês ou ano.">
           <GrowthLineChart data={lineSeries} />
         </SectionContainer>
 

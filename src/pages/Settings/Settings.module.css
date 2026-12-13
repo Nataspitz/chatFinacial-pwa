@@ -164,6 +164,11 @@
   gap: var(--space-2);
 }
 
+.appearanceStack {
+  display: grid;
+  gap: var(--space-3);
+}
+
 .themeButton {
   min-width: 140px;
 }

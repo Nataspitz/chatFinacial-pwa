@@ -9,7 +9,9 @@ import { getFinancialReportAmount } from '../../../utils/transaction-reports'
 import { PageHeader } from './PageHeader'
 import { MobileActionsDrawer } from './MobileActionsDrawer'
 import { ReportTransactionsGrid } from './ReportTransactionsGrid'
+import { ReportAgendaView } from './ReportAgendaView'
 import { ReportSearchFilterBar } from './ReportSearchFilterBar'
+import { ReportViewSwitcher } from './ReportViewSwitcher'
 import { ReportListFilterModal } from './ReportListFilterModal'
 import { DeleteTransactionModal } from './DeleteTransactionModal'
 import { ConfirmTransactionModal } from './ConfirmTransactionModal'
@@ -26,11 +28,13 @@ import { useReportExport } from '../hooks/useReportExport'
 import { useReportCategories } from '../hooks/useReportCategories'
 import { useReportCreateTransaction } from '../hooks/useReportCreateTransaction'
 import { useReportTransactionActions } from '../hooks/useReportTransactionActions'
+import { getStoredReportLayout, storeReportLayout, type ReportLayoutMode } from '../report-layout-preference'
 import styles from '../Report.module.css'
 
 export const ReportPage = (): JSX.Element => {
   const { user } = useAuth()
   const [isMobileActionsDrawerOpen, setIsMobileActionsDrawerOpen] = useState(false)
+  const [layoutMode, setLayoutMode] = useState<ReportLayoutMode>(() => getStoredReportLayout())
   const auditLockCutoffDate = getFinancialAuditLockCutoffDate()
   const {
     transactions,
@@ -82,17 +86,27 @@ export const ReportPage = (): JSX.Element => {
   const outcomes = useMemo(() => filters.mainTransactions.filter((item) => item.type === 'saida'), [filters.mainTransactions])
   const futureEntries = useMemo(() => filters.futureTransactions.filter((item) => item.type === 'entrada'), [filters.futureTransactions])
   const futureOutcomes = useMemo(() => filters.futureTransactions.filter((item) => item.type === 'saida'), [filters.futureTransactions])
+  const timelineTransactions = useMemo(
+    () => [...filters.mainTransactions, ...filters.futureTransactions],
+    [filters.mainTransactions, filters.futureTransactions]
+  )
   const totalEntries = useMemo(() => entries.reduce((acc, item) => acc + getFinancialReportAmount(item), 0), [entries])
   const totalOutcomes = useMemo(() => outcomes.reduce((acc, item) => acc + getFinancialReportAmount(item), 0), [outcomes])
   const totalFutureEntries = useMemo(() => futureEntries.reduce((acc, item) => acc + getFinancialReportAmount(item), 0), [futureEntries])
   const totalFutureOutcomes = useMemo(() => futureOutcomes.reduce((acc, item) => acc + getFinancialReportAmount(item), 0), [futureOutcomes])
   const resultBalance = useMemo(() => totalEntries - totalOutcomes, [totalEntries, totalOutcomes])
 
-  const handleOpenCreateTransaction = (): void => {
+  const handleLayoutModeChange = (value: ReportLayoutMode): void => {
+    setLayoutMode(value)
+    storeReportLayout(value)
+  }
+
+  const handleOpenCreateTransaction = (date?: string): void => {
     create.setCreateFeedback('')
     categories.setNewCategoryName('')
     create.setCreateForm((prev) => ({
       ...prev,
+      date: date ?? prev.date,
       paymentMethod: getDefaultPaymentMethodByType(transactionSettings, prev.type),
       isMonthlyCost: prev.type === 'saida' ? transactionSettings.defaultMonthlyCostSaida : false,
       installmentCount: 1,
@@ -163,11 +177,13 @@ export const ReportPage = (): JSX.Element => {
         onClearFilters={filters.handleClearListFilter}
       />
 
+      <ReportViewSwitcher value={layoutMode} onChange={handleLayoutModeChange} />
+
       {isLoading && <LoadingState label="Carregando transações..." />}
       {error && <p className={styles.error}>{error}</p>}
       {toastMessage ? <div className={styles.toastSuccess}>{toastMessage}</div> : null}
 
-      {!isLoading && (
+      {!isLoading && layoutMode === 'list' ? (
         <ReportTransactionsGrid
           entries={entries}
           outcomes={outcomes}
@@ -202,7 +218,36 @@ export const ReportPage = (): JSX.Element => {
           onEditSave={transactionActions.handleEditSave}
           isActionLocked={transactionActions.isActionLocked}
         />
-      )}
+      ) : null}
+
+      {!isLoading && layoutMode === 'agenda' ? (
+        <ReportAgendaView
+          transactions={timelineTransactions}
+          categoryOptions={{
+            entrada: categoryOptions.entrada.map((item) => item.name),
+            saida: categoryOptions.saida.map((item) => item.name)
+          }}
+          deletingId={transactionActions.deletingId}
+          confirmingId={transactionActions.confirmingId}
+          editingId={transactionActions.editingId}
+          editingDraft={transactionActions.editingDraft}
+          isSavingEdit={transactionActions.isSavingEdit}
+          formatCurrency={formatCurrency}
+          formatDate={formatDate}
+          onDelete={transactionActions.handleDelete}
+          onConfirmStart={transactionActions.handleConfirmStart}
+          onDuplicate={transactionActions.handleDuplicateTransaction}
+          onAllocationStart={(transaction) => {
+            void transactionActions.handleAllocationStart(transaction)
+          }}
+          onRefundStart={transactionActions.handleRefundStart}
+          onEditStart={transactionActions.handleEditStart}
+          onEditCancel={transactionActions.handleEditCancel}
+          onEditChange={transactionActions.handleEditChange}
+          onEditSave={transactionActions.handleEditSave}
+          isActionLocked={transactionActions.isActionLocked}
+        />
+      ) : null}
 
       <ReportListFilterModal
         open={filters.isListFilterModalOpen}

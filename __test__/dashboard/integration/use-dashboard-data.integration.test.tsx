@@ -7,7 +7,7 @@ import { businessService } from '../../../src/services/business.service'
 import { financialSummaryService } from '../../../src/services/financial-summary.service'
 import { financeService } from '../../../src/services/finance.service'
 import type { FinancialMonthlySummary } from '../../../src/types/financial-summary.types'
-import { businessSettingsFixture, dashboardTransactionsFixture } from '../mocks/dashboard-fixtures'
+import { buildTransaction, businessSettingsFixture, dashboardTransactionsFixture } from '../mocks/dashboard-fixtures'
 
 vi.mock('../../../src/services/finance.service', () => ({
   financeService: {
@@ -105,7 +105,101 @@ describe('useDashboardData - integration', () => {
     const aprilPoint = result.current.lineSeries.find((item) => item.label === '04/26')
     expect(aprilPoint).toBeDefined()
     expect(aprilPoint?.revenue).toBe(750)
-    expect(aprilPoint?.expense).toBe(0)
+    expect(aprilPoint?.expense).toBe(100)
+  })
+
+  it('ignora entradas futuras não confirmadas no total anual sem resumos', async () => {
+    vi.mocked(financeService.getTransactions).mockResolvedValue(
+      dashboardTransactionsFixture.map((item) => item.date > '2026-04-17' ? { ...item, isConfirmed: false } : item)
+    )
+    const { result } = renderHook(() => useDashboardData())
+
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    act(() => {
+      result.current.setMode('annual')
+    })
+
+    expect(result.current.currentTotals).toMatchObject({
+      revenue: 1050,
+      expense: 400,
+      profit: 650
+    })
+
+    const currentYearPoint = result.current.lineSeries.find((item) => item.year === 2026)
+    expect(currentYearPoint).toMatchObject({
+      revenue: result.current.currentTotals.revenue,
+      expense: result.current.currentTotals.expense,
+      profit: result.current.currentTotals.profit
+    })
+  })
+
+  it('soma os 12 meses da evolução geral em centavos, sem misturar anos ou saldo em conta', async () => {
+    const summaries = buildYearSummaries(2026, {
+      1: { totalEntries: 50000.11, totalOutcomes: 50000.01, resultBalance: 0.10 },
+      4: { totalEntries: 4814.45, totalOutcomes: 3000.81, resultBalance: 1813.64, accountBalance: 1147.67 },
+      12: { totalOutcomes: 672.10, resultBalance: -672.10 }
+    })
+    const previous = buildYearSummaries(2025, { 12: { totalEntries: 100, resultBalance: 100 } })
+    vi.mocked(financialSummaryService.listYear).mockImplementation(async year => year === 2026 ? summaries : previous)
+    vi.mocked(financialSummaryService.refreshYear).mockResolvedValue(summaries)
+    const { result } = renderHook(() => useDashboardData())
+    await act(async () => {})
+    const months = result.current.lineSeries
+    expect(months).toHaveLength(12)
+    await act(async () => { result.current.setMode('annual') })
+    expect(result.current.currentTotals).toMatchObject({ revenue: 54814.56, expense: 53672.92, profit: 1141.64 })
+    expect(result.current.executiveResultAmount).toBe(1147.67)
+    expect(result.current.profitVariationAmount).toBeCloseTo(1041.64)
+    expect(result.current.lineSeries.at(-1)?.expense).toBeCloseTo(months.reduce((sum, month) => sum + month.expense, 0))
+    await act(async () => { result.current.setSelectedYear(2025) })
+    expect(result.current.currentTotals).toMatchObject({ revenue: 100, expense: 0, profit: 100 })
+  })
+
+  it('recalcula meses sem resumo completo e encerra custos recorrentes na data final', async () => {
+    vi.mocked(financeService.getTransactions).mockResolvedValue([
+      { ...buildTransaction({ id: 'cost', type: 'saida', amount: 100, date: '2026-01-10', isMonthlyCost: true }),
+        monthlyEndDate: '2026-03-10' },
+      buildTransaction({ id: 'confirmed', type: 'entrada', amount: 700, date: '2026-04-20' })
+    ])
+    vi.mocked(financialSummaryService.refreshYear).mockResolvedValue(
+      buildYearSummaries(2026, { 1: { totalOutcomes: 999 } }).slice(0, 11)
+    )
+    const { result } = renderHook(() => useDashboardData())
+    await act(async () => {})
+    expect(result.current.lineSeries.slice(-4).map(point => point.expense)).toEqual([100, 100, 100, 0])
+    await act(async () => { result.current.setMode('annual') })
+    expect(result.current.currentTotals).toMatchObject({ revenue: 700, expense: 300, profit: 400 })
+  })
+
+  it('usa saldo em conta do resumo mensal como resultado executivo anual', async () => {
+    const summaries = buildYearSummaries(2026, {
+        4: {
+          totalEntries: 1050,
+          totalOutcomes: 400,
+          resultBalance: 650,
+          accountBalance: 7626.96
+        }
+      })
+    vi.mocked(financialSummaryService.listYear).mockResolvedValue(summaries)
+    vi.mocked(financialSummaryService.refreshYear).mockResolvedValue(summaries)
+
+    const { result } = renderHook(() => useDashboardData())
+
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+
+    act(() => {
+      result.current.setMode('annual')
+    })
+
+    expect(result.current.currentTotals.profit).toBe(650)
+    expect(result.current.executiveResultAmount).toBe(7626.96)
   })
 
   it('atualiza automaticamente o resumo salvo quando ele diverge dos totais do report', async () => {
@@ -143,6 +237,13 @@ describe('useDashboardData - integration', () => {
       revenue: 750,
       expense: 100,
       profit: 650
+    })
+
+    const aprilPoint = result.current.lineSeries.find((item) => item.year === 2026 && item.month === 4)
+    expect(aprilPoint).toMatchObject({
+      revenue: result.current.currentTotals.revenue,
+      expense: result.current.currentTotals.expense,
+      profit: result.current.currentTotals.profit
     })
   })
 })

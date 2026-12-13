@@ -12,7 +12,7 @@ describe('GrowthLineChart - unit', () => {
     __rechartsMock.reset()
   })
 
-  it('usa serie de receita (dataKey="revenue") na linha principal', () => {
+  it('exibe receita em verde e despesa em vermelho', () => {
     render(
       <GrowthLineChart
         data={[
@@ -22,8 +22,9 @@ describe('GrowthLineChart - unit', () => {
       />
     )
 
-    const lineProps = __rechartsMock.getLatestLineProps()
-    expect(lineProps?.dataKey).toBe('revenue')
-    expect(lineProps?.stroke).toBe('#16c784')
+    expect(__rechartsMock.getLines()).toEqual([
+      expect.objectContaining({ dataKey: 'revenue', name: 'Receita', stroke: '#16c784' }),
+      expect.objectContaining({ dataKey: 'expense', name: 'Despesa', stroke: '#ef4444' })
+    ])
   })
 })

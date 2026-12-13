@@ -12,6 +12,7 @@ import { useSettingsTrash } from './hooks/useSettingsTrash'
 import { useTransactionSettingsForm } from './hooks/useTransactionSettingsForm'
 import { paymentMethodOptions, settingsSections } from './settings.constants'
 import type { SettingsSection } from './settings.types'
+import { getStoredReportLayout, storeReportLayout, type ReportLayoutMode } from '../Report/report-layout-preference'
 import styles from './Settings.module.css'
 
 export const Settings = (): JSX.Element => {
@@ -20,6 +21,7 @@ export const Settings = (): JSX.Element => {
   const [theme, setTheme] = useState<'light' | 'dark'>(() => (
     document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'
   ))
+  const [reportLayout, setReportLayout] = useState<ReportLayoutMode>(() => getStoredReportLayout())
   const backup = useSettingsBackup()
   const trash = useSettingsTrash()
   const transactions = useTransactionSettingsForm(activeSection)
@@ -37,6 +39,11 @@ export const Settings = (): JSX.Element => {
     document.documentElement.setAttribute('data-theme', theme)
     window.localStorage.setItem('theme', theme)
   }, [theme])
+
+  const handleReportLayoutChange = (value: ReportLayoutMode): void => {
+    setReportLayout(value)
+    storeReportLayout(value)
+  }
 
   const sectionTitle = useMemo(() => {
     if (activeSection === 'transactions') return 'Configurações de transações'
@@ -95,7 +102,14 @@ export const Settings = (): JSX.Element => {
             />
           ) : null}
 
-          {activeSection === 'appearance' ? <AppearanceSettingsPanel theme={theme} onThemeChange={setTheme} /> : null}
+          {activeSection === 'appearance' ? (
+            <AppearanceSettingsPanel
+              theme={theme}
+              reportLayout={reportLayout}
+              onThemeChange={setTheme}
+              onReportLayoutChange={handleReportLayoutChange}
+            />
+          ) : null}
 
           {activeSection === 'account' ? (
             <AccountSettingsPanel

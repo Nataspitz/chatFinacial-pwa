@@ -73,12 +73,14 @@ export const CashByPlanningChart = ({ data }: CashByPlanningChartProps): JSX.Ele
                 ]
               }}
               contentStyle={{
-                borderRadius: 8,
-                border: '1px solid var(--border-color)',
-                background: 'var(--card-bg)',
-                color: 'var(--text-primary)',
-                boxShadow: 'var(--shadow-sm)'
+                borderRadius: 12,
+                border: 0,
+                background: '#0f172a',
+                color: '#f8fafc',
+                boxShadow: '0 18px 36px rgba(2, 6, 23, 0.34)'
               }}
+              itemStyle={{ color: '#f8fafc' }}
+              labelStyle={{ color: '#f8fafc' }}
             />
           </PieChart>
         </ResponsiveContainer>
