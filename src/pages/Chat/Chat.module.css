@@ -74,12 +74,29 @@
 }
 
 .role {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
   color: #cbd2de;
   font-size: 0.78rem;
   font-weight: var(--font-weight-semibold);
   text-transform: uppercase;
   letter-spacing: 0.1em;
 }
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #386edb, #5434b2);
+  border: 1px solid #a3caff88;
+  box-shadow: 0 3px 10px #101f492b;
+  padding: 3px;
+}
+.avatar img { display: block; }
+.welcomeAvatar { display: block; width: 32px; }
 
 .time {
   color: #cbd2de;

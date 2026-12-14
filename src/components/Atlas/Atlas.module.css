@@ -1,0 +1,66 @@
+.atlas, .peek {
+  display: block;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 390 / 266;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 3px #090e2933);
+}
+
+.peek {
+  transform: translate(-16%, 20%) rotate(42deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .peek { transition: transform 220ms ease-out; }
+  a:is(:hover, :focus-visible) > .peek { transform: translate(-5%, 7%) rotate(36deg); }
+}
+
+.head {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform-origin: 50% 90%;
+  transform: translate(calc(var(--look-x, 0) * 6%), calc(var(--look-y, 0) * 5%))
+    rotate(calc(var(--look-x, 0) * 4deg));
+  transition: transform 180ms ease-out;
+}
+
+/* Frame the head of the original 512px illustration, without a second asset. */
+.head img {
+  display: block;
+  width: 131.282%;
+  max-width: none;
+  height: auto;
+  clip-path: polygon(0 0, 76% 0, 76% 37%, 62% 37%, 58% 45%, 52% 52%, 26% 52%, 18% 39%, 0 39%);
+}
+
+.head::before, .head::after {
+  content: '';
+  position: absolute;
+  top: 59%;
+  left: 35%;
+  width: 2.9%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: white;
+  transform: translate(calc(var(--look-x, 0) * 80%), calc(var(--look-y, 0) * 90%));
+  transition: transform 100ms ease-out;
+}
+.head::after { left: 65%; top: 56%; }
+
+.paws::before, .paws::after {
+  content: '';
+  position: absolute;
+  bottom: -8%;
+  left: 15%;
+  width: 22%;
+  height: 24%;
+  background: linear-gradient(90deg, #ffcca5 28%, #df956d 29% 36%, #ffcca5 37% 63%, #df956d 64% 71%, #ffcca5 72%);
+  border-radius: 55% 55% 40% 40%;
+  box-shadow: inset 0 5px 0 #ffd3b1, 0 2px 2px #27132d38;
+}
+.paws::after { left: 63%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .head, .head::before, .head::after { transition: none; transform: none; }
+}

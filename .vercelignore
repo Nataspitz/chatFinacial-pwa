@@ -7,6 +7,9 @@ release
 performance-results
 .git
 .github
+.env
+.env.*
+supabase/**/.temp/
 *.log
 context.md
 feats.md

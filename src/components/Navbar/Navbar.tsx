@@ -1,6 +1,7 @@
 import { useAuditPreference } from '../../contexts/AuditContext'
 import { FiLock } from 'react-icons/fi'
-import { NavLink } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Atlas } from '../Atlas/Atlas'
 import {
   FiAlertCircle,
   FiBarChart2,
@@ -75,6 +76,12 @@ interface SidebarActionsProps {
   onSignOut: () => void
 }
 
+const ChatShortcut = () => (
+  <Link to="/chat" className={styles.shortcut} aria-label="Atlas, assistente financeiro" title="Atlas, assistente financeiro">
+    <Atlas follow />
+  </Link>
+)
+
 const SidebarActions = ({ onSignOut }: SidebarActionsProps): JSX.Element => (
   <div className={styles.actions}>
     <NavLink to="/settings" className={getLinkClassName}>
@@ -88,11 +95,7 @@ const SidebarActions = ({ onSignOut }: SidebarActionsProps): JSX.Element => (
   </div>
 )
 
-interface MobileNavigationProps {
-  onSignOut: () => void
-}
-
-const MobileNavigation = ({ onSignOut }: MobileNavigationProps): JSX.Element => (
+const MobileNavigation = ({ onSignOut }: SidebarActionsProps): JSX.Element => (
   <>
     <header className={styles.mobileTopBar}>
       <strong>ChatFinacial</strong>
@@ -122,6 +125,9 @@ const MobileNavigation = ({ onSignOut }: MobileNavigationProps): JSX.Element => 
 
 export const Navbar = (): JSX.Element => {
   const { user, signOut } = useAuth()
+  const { pathname } = useLocation()
+  const { enabled } = useAuditPreference()
+  const atlasInAudit = pathname === '/auditoria' && !enabled
 
   const fullName = typeof user?.user_metadata?.full_name === 'string' ? user.user_metadata.full_name.trim() : ''
   const greetingLabel = fullName || user?.email || 'Painel financeiro'
@@ -135,6 +141,9 @@ export const Navbar = (): JSX.Element => {
       </aside>
 
       <MobileNavigation onSignOut={() => void signOut()} />
+      <div className={styles.atlas} data-atlas-origin>
+        {!atlasInAudit && pathname !== '/chat' && <ChatShortcut />}
+      </div>
     </>
   )
 }

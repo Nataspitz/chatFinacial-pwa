@@ -366,6 +366,11 @@
 }
 
 .illustration picture { width: 74%; z-index: 1; }
+.illustration .arriving {
+  transform-origin: 38% 26%;
+  z-index: 31;
+  pointer-events: none;
+}
 .illustration img { display: block; width: 100%; height: auto; }
 .illustration::before {
   content: '';

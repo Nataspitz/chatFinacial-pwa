@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAtlasArrival } from '../../components/Atlas/useAtlasArrival'
 import { ButtonLoading } from '../../components/ui'
 import { useAuditPreference } from '../../contexts/AuditContext'
 import { FiExternalLink, FiPause, FiPlay } from 'react-icons/fi'
@@ -15,6 +16,17 @@ export const Auditoria = (): JSX.Element => {
   return enabled ? <ActiveAudit /> : <PausedAudit />
 }
 
+const AtlasArrival = () => {
+  const { portrait, arrived } = useAtlasArrival<HTMLPictureElement>('audit')
+
+  return (
+    <picture ref={portrait} className={arrived ? undefined : styles.arriving}>
+      <source media="(prefers-reduced-motion: reduce)" srcSet="/audit-dog.png" />
+      <img src={arrived ? '/audit-dog.gif' : '/audit-dog.png'} width="180" height="180" alt="" />
+    </picture>
+  )
+}
+
 const PausedAudit = () => {
   const { change, saving } = useAuditPreference()
   const [failed, setFailed] = useState(false)
@@ -27,10 +39,7 @@ const PausedAudit = () => {
   return (
     <PageTemplate width="narrow" className={styles.paused}>
       <div className={styles.illustration} aria-hidden="true">
-        <picture>
-          <source media="(prefers-reduced-motion: reduce)" srcSet="/audit-dog.png" />
-          <img src="/audit-dog.gif" width="180" height="180" alt="" />
-        </picture>
+        <AtlasArrival />
         <span><FiPause fill="currentColor" /></span>
       </div>
       <h1>Ops, suas auditorias estão pausadas!</h1>

@@ -9,4 +9,7 @@ react_APP
 dev-dist
 
 .vercel
-supabase/.temp
+.env
+.env.*
+!.env.example
+supabase/**/.temp/

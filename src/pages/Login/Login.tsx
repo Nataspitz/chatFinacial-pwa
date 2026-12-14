@@ -4,6 +4,7 @@ import type { AuthError } from '@supabase/supabase-js'
 import { Button, ButtonLoading, Input } from '../../components/ui'
 import { useAuth } from '../../contexts/AuthContext'
 import { LoadingState } from '../../components/organisms/LoadingState/LoadingState'
+import { Atlas } from '../../components/Atlas/Atlas'
 import styles from './Login.module.css'
 
 interface LocationState {
@@ -83,6 +84,7 @@ export const Login = (): JSX.Element => {
   return (
     <section className={styles.page}>
       <div className={styles.card}>
+        <div className={styles.atlas}><Atlas follow /></div>
         <header>
           <h1 className={styles.title}>Entrar</h1>
           <p className={styles.subtitle}>

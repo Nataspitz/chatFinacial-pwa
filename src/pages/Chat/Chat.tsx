@@ -37,7 +37,7 @@ export const Chat = (): JSX.Element => {
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     buildMessage(
       'assistant',
-      'Olá. Posso te ajudar a criar uma transação, listar transações, analisar gastos ou ver um resumo financeiro.'
+      'Sou o Atlas, seu assistente financeiro. Posso te ajudar a criar uma transação, listar lançamentos ou analisar seus gastos. O que você precisa hoje?'
     )
   ])
   const [session, setSession] = useState<AssistantChatSessionState | null>(null)
@@ -47,7 +47,7 @@ export const Chat = (): JSX.Element => {
 
   useEffect(() => {
     const list = listRef.current
-    if (!list) return
+    if (!list || messages.length === 1) return
     list.scrollTop = list.scrollHeight
   }, [messages, isSending])
 
@@ -92,9 +92,10 @@ export const Chat = (): JSX.Element => {
           {messages.map((message, index) => (
             <ChatMessageBubble
               key={message.id}
+              welcome={index === 0}
               role={message.role}
               createdAt={message.createdAt}
-              label={message.role === 'user' ? 'Você' : 'Assistente'}
+              label={message.role === 'user' ? 'Você' : 'Atlas'}
               time={formatMessageTime(message.createdAt)}
               footer={
                 index === 0 && message.role === 'assistant' ? (
@@ -118,8 +119,8 @@ export const Chat = (): JSX.Element => {
           ))}
 
           {isSending ? (
-            <ChatMessageBubble role="assistant" createdAt={new Date().toISOString()} label="Assistente" time="agora">
-              <div className={styles.typing} aria-label="Assistente digitando">
+            <ChatMessageBubble role="assistant" createdAt={new Date().toISOString()} label="Atlas" time="agora" typing>
+              <div className={styles.typing} aria-label="Atlas está digitando">
                 <span />
                 <span />
                 <span />
