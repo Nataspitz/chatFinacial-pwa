@@ -31,6 +31,8 @@ describe('PerformanceOverviewChart - integration', () => {
     __rechartsMock.setTooltipPointIndex(1)
     const { rerender } = render(<PerformanceOverviewChart {...props} />)
     expect(screen.getByText('Saldo em conta')).toBeInTheDocument()
+    // O valor só aparece no detalhe do ponto, sem repetir o cartão acima do gráfico.
+    expect(screen.getAllByText('R$ 800,00')).toHaveLength(1)
     expect(screen.getByText('Resultado vs mês anterior')).toBeInTheDocument()
     expect(screen.getByText(/-R\$.*200,00/)).toBeInTheDocument()
     rerender(<PerformanceOverviewChart {...props} valuesVisible={false} />)

@@ -15,6 +15,9 @@ describe('Dashboard integration', () => {
 
     render(<Dashboard />)
 
+    expect(screen.getByText('Saldo em conta').closest('article')).toHaveTextContent('R$ 1.500,00')
+    expect(screen.queryByText('Saldo acumulado')).not.toBeInTheDocument()
+    expect(screen.getByText('Simulação e médias')).toBeInTheDocument()
     expect(screen.getByText('Dashboard Executiva')).toBeInTheDocument()
     expect(screen.getByText('Evolução geral')).toBeInTheDocument()
     expect(screen.getByText('Receitas e despesas por mês ou ano.')).toBeInTheDocument()

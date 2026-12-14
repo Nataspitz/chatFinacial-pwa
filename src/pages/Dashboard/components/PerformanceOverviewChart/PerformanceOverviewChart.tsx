@@ -54,9 +54,6 @@ export const PerformanceOverviewChart = ({ currentYearData, totalAnnualData, cur
         </div>
       </header>
       {last ? <>
-        <div className={styles.summary}>
-          <strong>{valuesVisible ? formatCurrency(last.cumulativeProfit) : '••••••'}</strong>
-        </div>
         <p className={styles.caption}>{historical ? 'Saldo por ano' : 'Saldo mensal'} · {last.label}</p>
         <div className={styles.chartWrap}>
           <ResponsiveContainer width="100%" height="100%">

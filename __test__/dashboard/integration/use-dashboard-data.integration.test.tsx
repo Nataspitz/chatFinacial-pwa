@@ -93,6 +93,25 @@ describe('useDashboardData - integration', () => {
     })
   })
 
+  it('usa a evolução no cartão mesmo se as configurações da empresa falharem', async () => {
+    vi.mocked(businessService.getBusinessSettings).mockRejectedValue(new Error('offline'))
+    const summaries = buildYearSummaries(2026, {
+      2: { accountBalance: 0 },
+      3: { accountBalance: 900 },
+      4: { accountBalance: 1147.67 }
+    })
+    vi.mocked(financialSummaryService.listYear).mockResolvedValue(summaries)
+    vi.mocked(financialSummaryService.refreshYear).mockResolvedValue(summaries)
+    const { result } = renderHook(() => useDashboardData())
+    await act(async () => {})
+    expect(result.current.healthSnapshot).toMatchObject({ cash: 1147.67, cashChange: 247.67 })
+    expect(result.current.healthSnapshot?.cash).toBe(result.current.performanceOverviewCurrentYearSeries[3].cumulativeProfit)
+    act(() => result.current.setSelectedMonth(2))
+    expect(result.current.healthSnapshot?.cash).toBe(0)
+    await act(async () => { result.current.setMode('annual') })
+    expect(result.current.healthSnapshot?.cash).toBe(1147.67)
+  })
+
   it('mantém o saldo em conta do ano atual ao mudar o filtro principal', async () => {
     const summaries = buildYearSummaries(2026, { 4: { accountBalance: 1147.67, resultBalance: 50 } })
     vi.mocked(financialSummaryService.listYear).mockResolvedValue(summaries)
@@ -140,6 +159,9 @@ describe('useDashboardData - integration', () => {
       profit: 650
     })
 
+    expect(result.current.simulation).toMatchObject({
+      year: 2026, months: 4, totals: { revenue: 1050, expense: 400, profit: 650 }
+    })
     const currentYearPoint = result.current.lineSeries.find((item) => item.year === 2026)
     expect(currentYearPoint).toMatchObject({
       revenue: result.current.currentTotals.revenue,

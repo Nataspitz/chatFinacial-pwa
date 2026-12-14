@@ -1,5 +1,8 @@
 export const buildDashboardHookMock = () => ({
-  accumulatedProfit: 1000,
+  simulation: {
+    year: 2026, months: 4,
+    totals: { revenue: 4000, expense: 1000, profit: 3000 }
+  },
   availableYears: [2026, 2025],
   businessSettings: null,
   businessSettingsFailed: false,
@@ -32,7 +35,6 @@ export const buildDashboardHookMock = () => ({
     runway: 5,
     growth: 20
   },
-  investmentAmount: null,
   isCompanySettingsModalOpen: false,
   isHelpPanelOpen: false,
   isLoading: false,
@@ -44,7 +46,6 @@ export const buildDashboardHookMock = () => ({
   mode: 'monthly' as const,
   periodLabel: 'Abr/2026',
   profitVariationAmount: 100,
-  roi: null,
   selectedMonth: 4,
   selectedYear: 2026,
   shouldShowEmptyState: false,

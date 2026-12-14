@@ -71,19 +71,6 @@ export const calculateMovingAverage = (values: number[], windowSize: number): nu
   return sum / windowSize
 }
 
-export const calculateAccumulatedProfit = (transactions: NormalizedTransaction[]): number => {
-  const ordered = [...transactions].sort((a, b) => a.parsedDate.getTime() - b.parsedDate.getTime())
-  return ordered.reduce((acc, item) => acc + (item.type === 'entrada' ? item.amount : -item.amount), 0)
-}
-
-export const calculateRoi = (accumulatedProfit: number, investmentAmount: number | null): number | null => {
-  if (!investmentAmount || investmentAmount <= 0) {
-    return null
-  }
-
-  return (accumulatedProfit / investmentAmount) * 100
-}
-
 const toDailyNet = (transactions: NormalizedTransaction[]): Map<string, number> => {
   const map = new Map<string, number>()
 

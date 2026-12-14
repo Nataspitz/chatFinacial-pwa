@@ -13,13 +13,15 @@ interface HealthInput {
   today: string
   baseAmount: number | null
   baseDate: string
+  closingBalance?: number
+  previousBalance?: number
 }
 
 const cents = (value: number) => Math.round(value * 100)
 const monthEnd = (date: string) => getLastDayOfMonth(date.slice(0, 4), date.slice(5, 7))
 
 export function calculateCashHealth({
-  transactions, mode, year, month, today, baseAmount, baseDate
+  transactions, mode, year, month, today, baseAmount, baseDate, closingBalance, previousBalance
 }: HealthInput): HealthSnapshot | null {
   const annual = mode === 'annual'
   const start = toMonthRef(year, annual ? 1 : month)
@@ -32,8 +34,11 @@ export function calculateCashHealth({
   const balanceAt = (day: string) => cents(calculateAccountBalanceAt(
     confirmed, base.baseAmount, base.baseDate, day
   ))
-  const cash = baseAmount === null || base.baseDate > asOf ? null : balanceAt(asOf)
-  const cashChange = cash === null || base.baseDate > start ? null : cash - balanceAt(getPreviousDate(start))
+  const cash = closingBalance !== undefined ? cents(closingBalance)
+    : baseAmount === null || base.baseDate > asOf ? null : balanceAt(asOf)
+  const previousCash = previousBalance !== undefined ? cents(previousBalance)
+    : baseAmount === null || base.baseDate > start ? null : balanceAt(getPreviousDate(start))
+  const cashChange = cash === null || previousCash === null ? null : cash - previousCash
 
   // Use a complete calendar month, including December when the filter crosses January.
   const closedEnd = asOf === monthEnd(asOf) ? asOf : getPreviousDate(asOf.slice(0, 7) + '-01')

@@ -4,7 +4,7 @@ import { GrowthLineChart } from '../GrowthLineChart/GrowthLineChart'
 import { HealthIndicators } from '../HealthIndicators/HealthIndicators'
 import { PerformanceOverviewChart } from '../PerformanceOverviewChart/PerformanceOverviewChart'
 import { RevenueExpenseBarChart } from '../RevenueExpenseBarChart/RevenueExpenseBarChart'
-import { RoiSection } from '../RoiSection/RoiSection'
+import { RoiSection, type SimulationData } from '../RoiSection/RoiSection'
 import { SectionContainer } from '../SectionContainer/SectionContainer'
 import type { CategoryBreakdown, HealthSnapshot, PerformanceOverviewPoint, TimePoint } from '../../types'
 import styles from '../../Dashboard.module.css'
@@ -22,10 +22,7 @@ interface DashboardContentProps {
   performanceOverviewCurrentYear: number
   lineSeries: TimePoint[]
   healthSnapshot: HealthSnapshot | null
-  businessSettingsFailed: boolean
-  investmentAmount: number | null
-  accumulatedProfit: number
-  roi: number | null
+  simulation: SimulationData
   valuesVisible: boolean
   formatCurrency: (value: number) => string
   formatPercent: (value: number | null) => string
@@ -45,10 +42,7 @@ export const DashboardContent = ({
   performanceOverviewCurrentYear,
   lineSeries,
   healthSnapshot,
-  businessSettingsFailed,
-  investmentAmount,
-  accumulatedProfit,
-  roi,
+  simulation,
   valuesVisible,
   formatCurrency,
   formatPercent,
@@ -92,16 +86,8 @@ export const DashboardContent = ({
         />
       </div>
 
-      <SectionContainer title="ROI e acumulado" description="Retorno sobre o investimento.">
-        {businessSettingsFailed ? (
-          <p className={styles.roiFallback}>Não foi possível carregar as configurações empresariais no momento.</p>
-        ) : null}
-
-        <RoiSection
-          accumulatedProfit={withPrivacyMask(formatCurrency(accumulatedProfit))}
-          roi={withPrivacyMask(formatPercent(roi))}
-          investmentConfigured={investmentAmount !== null}
-        />
+      <SectionContainer title="Simulação e médias" description={periodLabel}>
+        <RoiSection data={simulation} visible={valuesVisible} />
       </SectionContainer>
 
     </div>

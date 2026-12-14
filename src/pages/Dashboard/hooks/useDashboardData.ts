@@ -2,9 +2,7 @@
 import {
   buildPerformanceOverviewSeries,
   buildLast12MonthsSeries,
-  calculateAccumulatedProfit,
   calculateMargin,
-  calculateRoi,
   getPreviousPeriod,
 } from '../dashboard-calculations'
 import { useDashboardSources } from './useDashboardSources'
@@ -15,6 +13,7 @@ import {
   buildSummaryLineSeries,
   calculateReportMonthTotals,
   getYearTotals,
+  sumMonthlyTotals,
   toIsoDate,
   formatCurrency,
   formatPercent,
@@ -188,27 +187,37 @@ export const useDashboardData = () => {
     )
   }, [annualSeries, mode, selectedMonth, selectedYear, selectedYearSummaries, summarySource, today, transactions])
 
-  const healthSnapshot = useMemo(() => calculateCashHealth({
-    transactions,
-    mode,
-    year: selectedYear,
-    month: selectedMonth,
-    today,
-    baseAmount: businessSettingsFailed ? null : businessSettings?.account_balance_base_amount ?? 0,
-    baseDate: businessSettings?.account_balance_base_date ?? today
-  }), [transactions, mode, selectedYear, selectedMonth, today, businessSettingsFailed, businessSettings])
+  const healthSnapshot = useMemo(() => {
+    const balanceFor = (year: number, month: number) => {
+      if (year === currentYear) return performanceOverviewCurrentYearSeries[month - 1]?.cumulativeProfit
+      const summary = getSummaryMonth(summariesByYear[year] ?? [], year, month)
+      return summary?.calculatedAt ? summary.accountBalance : undefined
+    }
+    const endMonth = mode === 'monthly' ? selectedMonth : selectedYear === currentYear ? currentMonth : 12
+    return calculateCashHealth({
+      transactions,
+      mode,
+      year: selectedYear,
+      month: selectedMonth,
+      today,
+      closingBalance: balanceFor(selectedYear, endMonth),
+      previousBalance: balanceFor(previousPeriod.year, previousPeriod.month),
+      baseAmount: businessSettingsFailed ? null : businessSettings?.account_balance_base_amount ?? 0,
+      baseDate: businessSettings?.account_balance_base_date ?? today
+    })
+  }, [transactions, mode, selectedYear, selectedMonth, today, businessSettingsFailed, businessSettings,
+    performanceOverviewCurrentYearSeries, currentYear, currentMonth, summariesByYear, previousPeriod.year, previousPeriod.month])
 
-  const accumulatedProfit = useMemo(() => calculateAccumulatedProfit(transactions), [transactions])
-
-  const investmentAmount = useMemo(() => {
-    const value = businessSettings?.investment_base_amount ?? null
-    return value !== null && value > 0 ? value : null
-  }, [businessSettings])
-
-  const roi = useMemo(
-    () => calculateRoi(accumulatedProfit, investmentAmount),
-    [accumulatedProfit, investmentAmount]
-  )
+  const simulation = useMemo(() => {
+    const months = selectedYear < currentYear ? 12 : selectedYear === currentYear ? currentMonth : 0
+    const totals = sumMonthlyTotals(Array.from({ length: months }, (_, index) =>
+      hasValidSelectedYearSummary
+        ? toPeriodTotals(getSummaryMonth(selectedYearSummaries, selectedYear, index + 1))
+        : calculateReportMonthTotals(transactions, selectedYear, index + 1, today)
+    ))
+    return { year: selectedYear, months, totals }
+  }, [selectedYear, currentYear, currentMonth, hasValidSelectedYearSummary, selectedYearSummaries,
+    transactions, today])
 
   const executiveMargin = useMemo(
     () => calculateMargin(executiveCurrentTotals.revenue, executiveCurrentTotals.profit),
@@ -236,7 +245,7 @@ export const useDashboardData = () => {
   const shouldShowLoadedContent = !error && hasDashboardData
 
   return {
-    accumulatedProfit,
+    simulation,
     availableYears,
     categoryBreakdown,
     businessSettingsFailed,
@@ -250,7 +259,6 @@ export const useDashboardData = () => {
     executiveMargin,
     hasDataInSelection,
     healthSnapshot,
-    investmentAmount,
     isHelpPanelOpen,
     isLoading,
     isValuesVisible,
@@ -258,7 +266,6 @@ export const useDashboardData = () => {
     mode,
     periodLabel,
     profitVariationAmount,
-    roi,
     selectedMonth,
     selectedYear,
     shouldShowEmptyState,

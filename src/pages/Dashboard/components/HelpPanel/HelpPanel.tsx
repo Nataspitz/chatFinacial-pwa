@@ -23,11 +23,12 @@ const HELP_ITEMS = [
   ['Evolução do saldo em conta', 'Confira o saldo por mês no ano atual ou por ano no período total. Este gráfico tem filtro próprio.'],
   ['Evolução geral', 'Compare as receitas e despesas ao longo dos meses ou anos.'],
   ['Receita vs despesa', 'Compare entradas e saídas ou selecione as receitas ou despesas para ver a participação de cada categoria.'],
-  ['Saldo em conta', 'Saldo inicial mais entradas e menos saídas confirmadas até a data exibida. A variação compara com o fechamento anterior. Aplicações externas não são consultadas.'],
+  ['Saldo em conta', 'Saldo da evolução no fim do período selecionado ou até hoje, se estiver em andamento. A variação compara com o fechamento anterior.'],
   ['Queima ou geração de caixa', 'Saídas menos entradas no último mês encerrado. Quando as entradas superam as saídas, mostramos o valor gerado.'],
   ['Autonomia estimada', 'Saldo em conta dividido pela queima mensal. Se não houver queima, não há prazo estimado.'],
   ['Crescimento das entradas', 'Variação das entradas confirmadas em relação ao mês ou ano anterior. Para períodos em andamento, comparamos até a data equivalente.'],
-  ['ROI e acumulado', 'Retorno sobre investimento inicial e lucro total acumulado.'],
+  ['Simulação de investimento', 'A simulação divide o resultado médio mensal do ano pelo investimento e multiplica por 12 para projetar o ROI anual. O prazo supõe que todo o resultado esteja disponível. A partir de 1.000%, o formato compacto mostra múltiplos do investimento.'],
+  ['Médias', 'Incluem os meses desde janeiro, mesmo sem movimento, até o mês atual ou dezembro de anos anteriores.'],
 ] as const
 
 const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max)

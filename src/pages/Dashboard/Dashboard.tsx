@@ -18,7 +18,7 @@ export const Dashboard = (): JSX.Element => {
       <PageTemplate className={styles.page}>
         <PageIntro
           title="Dashboard Executiva"
-          description="Acompanhamento de crescimento, margem e ROI financeiras."
+          description="Saldo, movimentações e desempenho financeiro."
           className={styles.pageHeader}
         />
         <DashboardSkeleton />
@@ -91,7 +91,7 @@ export const Dashboard = (): JSX.Element => {
       {dashboard.shouldShowEmptyState ? (
         <section className={styles.emptyState}>
           <h2>Nenhuma transação encontrada</h2>
-          <p>Registre transações para visualizar crescimento, margem, ROI e tendências.</p>
+          <p>Registre transações para visualizar crescimento, margem e médias mensais.</p>
         </section>
       ) : null}
 
@@ -109,10 +109,7 @@ export const Dashboard = (): JSX.Element => {
           performanceOverviewCurrentYear={dashboard.performanceOverviewCurrentYear}
           lineSeries={dashboard.lineSeries}
           healthSnapshot={dashboard.healthSnapshot}
-          businessSettingsFailed={dashboard.businessSettingsFailed}
-          investmentAmount={dashboard.investmentAmount}
-          accumulatedProfit={dashboard.accumulatedProfit}
-          roi={dashboard.roi}
+          simulation={dashboard.simulation}
           valuesVisible={dashboard.isValuesVisible}
           formatCurrency={dashboard.formatCurrency}
           formatPercent={dashboard.formatPercent}
