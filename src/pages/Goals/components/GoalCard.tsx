@@ -8,7 +8,7 @@ interface GoalCardProps {
   goal: Goal
   snapshot: FinancialSnapshot
   isMenuOpen: boolean
-  menuRef: RefObject<HTMLDivElement>
+  menuRef: RefObject<HTMLDivElement | null>
   onToggleMenu: () => void
   onEdit: (goalId: string) => void
   onUpdateStatus: (goal: Goal, status: GoalStatus) => void

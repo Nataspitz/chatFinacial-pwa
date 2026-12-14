@@ -6,6 +6,8 @@ describe('CalendarGrid', () => {
   it('renderiza totais de entrada e saida por dia', () => {
     render(
       <CalendarGrid
+        selectedDateKey={null}
+        onSelectDate={() => undefined}
         weekDays={['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab']}
         todayKey="2026-04-17"
         formatCurrency={(value) => `R$ ${value.toFixed(2)}`}
@@ -14,6 +16,7 @@ describe('CalendarGrid', () => {
             key: '2026-04-17',
             date: new Date(2026, 3, 17),
             isCurrentMonth: true,
+            transactions: { entrada: [], saida: [] },
             totals: { entrada: 500, saida: 200 }
           }
         ]}

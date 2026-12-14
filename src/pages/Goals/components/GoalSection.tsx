@@ -11,7 +11,7 @@ interface GoalSectionProps {
   emptyAction?: JSX.Element
   plannings: CashPlanningCardData[]
   openMenuGoalId: string | null
-  menuRef: RefObject<HTMLDivElement>
+  menuRef: RefObject<HTMLDivElement | null>
   onToggleMenu: (goalId: string) => void
   onEdit: (goalId: string) => void
   onReserve: (goalId: string) => void

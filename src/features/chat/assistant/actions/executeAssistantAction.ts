@@ -2,7 +2,8 @@ import { financeService } from '../../../../services/finance.service'
 import type { Transaction, TransactionType } from '../../../../types/transaction.types'
 import { getDefaultTransactionCategory } from '../../../../utils/transaction-categories'
 import { shouldAffectFinancialReports } from '../../../../utils/transaction-reports'
-import { localDateToDateOnly } from '../date-utils'
+import { transactionSettingsService } from '../../../../services/transaction-settings.service'
+import { getDefaultConfirmedByType } from '../../../../types/transaction-settings.types'
 import { normalizeText } from '../core/normalizeText'
 import type {
   AssistantEntities,
@@ -171,8 +172,8 @@ export const createTransactionFromDraft = async (
 
   const domainType = toDomainType(draft.type)
   const category = getDefaultTransactionCategory()
-  const today = localDateToDateOnly(new Date())
-  const isConfirmed = draft.date <= today
+  const settings = await transactionSettingsService.getSettings()
+  const isConfirmed = getDefaultConfirmedByType(settings, domainType, draft.date)
 
   const transaction: Transaction = {
     id: crypto.randomUUID(),

@@ -40,10 +40,11 @@ export const readSession = (
 
 export const mergeSlots = (base: AssistantEntities, next: AssistantEntities): AssistantEntities => {
   const merged: AssistantEntities = { ...base }
-  for (const [key, value] of Object.entries(next) as Array<[keyof AssistantEntities, AssistantEntities[keyof AssistantEntities]]>) {
-    if (value === undefined || value === null || value === '') continue
-    merged[key] = value
+  const copySlot = <K extends keyof AssistantEntities>(key: K) => {
+    const value = next[key]
+    if (value !== undefined && value !== null && value !== '') merged[key] = value
   }
+  for (const key of Object.keys(next) as Array<keyof AssistantEntities>) copySlot(key)
   return merged
 }
 

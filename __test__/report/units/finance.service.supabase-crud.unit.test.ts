@@ -82,11 +82,24 @@ describe('financeService Supabase CRUD contract', () => {
     const result = await service.getTransactions()
 
     expect(supabaseMock.from).toHaveBeenCalledWith('transactions')
-    expect(chain.select).toHaveBeenCalledWith(expect.stringContaining('monthly_end_date'))
+    expect(chain.select).toHaveBeenCalledWith(expect.stringContaining('monthly_end_date'), { count: 'exact' })
     expect(chain.eq).toHaveBeenCalledWith('user_id', 'user-1')
     expect(chain.is).toHaveBeenCalledWith('deleted_at', null)
     expect(chain.order).toHaveBeenCalledWith('date', { ascending: false })
     expect(result[0]).toEqual(expect.objectContaining({ id: 'tx-1', amount: 250.75, date: '2026-05-02' }))
+  })
+
+  it('continua a partir do número recebido mesmo se o servidor limitar a página', async () => {
+    const row = { date: '2026-05-10', type: 'entrada', amount: 100, is_confirmed: true }
+    const first = createThenableSupabaseChain({ data: [{ ...row, id: 'b' }], count: 2, error: null })
+    const second = createThenableSupabaseChain({ data: [{ ...row, id: 'a' }], count: null, error: null })
+    supabaseMock.from.mockReturnValueOnce(first).mockReturnValueOnce(second)
+    const service = await loadService()
+    expect((await service.getTransactions()).map(item => item.id)).toEqual(['b', 'a'])
+    expect(first.order).toHaveBeenCalledWith('id', { ascending: false })
+    expect(first.range).toHaveBeenCalledWith(0, 499)
+    expect(second.range).toHaveBeenCalledWith(1, 500)
+    expect(second.eq).toHaveBeenCalledWith('user_id', 'user-1')
   })
 
   it('saveTransactions insere payload normalizado com user_id', async () => {

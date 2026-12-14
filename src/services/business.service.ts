@@ -41,7 +41,7 @@ const BUSINESS_SETTINGS_SELECT_COLUMNS = [
   'updated_at'
 ] as const
 
-let cachedBusinessSettingsSelectColumns = [...BUSINESS_SETTINGS_SELECT_COLUMNS]
+let cachedBusinessSettingsSelectColumns: string[] = [...BUSINESS_SETTINGS_SELECT_COLUMNS]
 
 const getTodayDate = (): string => {
   const now = new Date()

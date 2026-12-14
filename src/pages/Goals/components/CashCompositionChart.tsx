@@ -46,7 +46,7 @@ export const CashCompositionChart = ({ free, reserved, committed }: CashComposit
               ))}
             </Pie>
             <Tooltip
-              formatter={(value: number, name: string) => [hasData ? formatCurrency(value) : 'Sem dados', name]}
+              formatter={(value, name) => [hasData ? formatCurrency(Number(value)) : 'Sem dados', String(name ?? '')]}
               contentStyle={{
                 borderRadius: 12,
                 border: 0,

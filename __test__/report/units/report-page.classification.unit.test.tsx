@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import '../../setup'
+import { getTodayDate } from '../../../src/pages/Report/components/report-page.date-utils'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Transaction } from '../../../src/types/transaction.types'
@@ -378,6 +379,7 @@ describe('ReportPage - unit - classificacao de futuro', () => {
     fireEvent.click(await screen.findByRole('button', { name: /nova transa/i }))
     const modal = await screen.findByRole('dialog', { name: /nova transa/i })
 
+    expect(within(modal).getByLabelText('Data')).toHaveValue(getTodayDate())
     const categorySelect = within(modal).getByLabelText('Categoria')
     expect(categorySelect).toHaveValue('Geral')
 
@@ -390,8 +392,9 @@ describe('ReportPage - unit - classificacao de futuro', () => {
       expect(financeServiceMock.saveTransactions).toHaveBeenCalledTimes(1)
     })
 
-    const savedTransactions = financeServiceMock.saveTransactions.mock.calls[0]?.[0] as unknown as Transaction[]
+    const savedTransactions = financeServiceMock.saveTransactions.mock.calls[0][0]
     expect(savedTransactions).toHaveLength(1)
+    expect(savedTransactions[0].date).toBe(getTodayDate())
     expect(savedTransactions[0].category).toBe('Fornecedor')
     expect(financeServiceMock.saveCategory).toHaveBeenCalledWith('Fornecedor', 'saida')
   })

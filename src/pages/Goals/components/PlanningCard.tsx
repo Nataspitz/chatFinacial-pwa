@@ -9,7 +9,7 @@ import { GoalMenu } from './GoalMenu'
 interface PlanningCardProps {
   planning: CashPlanningCardData
   isMenuOpen: boolean
-  menuRef: RefObject<HTMLDivElement>
+  menuRef: RefObject<HTMLDivElement | null>
   onToggleMenu: () => void
   onEdit: (goalId: string) => void
   onReserve: (goalId: string) => void

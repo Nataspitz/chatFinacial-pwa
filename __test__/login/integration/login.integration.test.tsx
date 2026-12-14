@@ -6,7 +6,7 @@ import { createAuthContextMock } from '../../auth/mocks/auth-context.mock'
 
 const useAuthMock = vi.fn()
 const navigateMock = vi.fn()
-const locationMock = vi.fn(() => ({ state: null }))
+const locationMock = vi.fn<() => { state: { from: { pathname: string } } | null }>()
 
 vi.mock('../../../src/contexts/AuthContext', () => ({
   useAuth: () => useAuthMock()

@@ -4,6 +4,12 @@ import type { AssistantChatSessionState } from '../../../src/features/chat/assis
 import { financeService } from '../../../src/services/finance.service'
 import type { Transaction } from '../../../src/types/transaction.types'
 
+vi.mock('../../../src/services/transaction-settings.service', () => ({
+  transactionSettingsService: {
+    getSettings: vi.fn(async () => ({ defaultConfirmedSaida: false, defaultConfirmedEntrada: true }))
+  }
+}))
+
 vi.mock('../../../src/services/finance.service', () => ({
   financeService: {
     getTransactions: vi.fn(),
@@ -144,6 +150,7 @@ describe('assistant flow', () => {
 
     expect(vi.mocked(financeService.saveTransactions)).toHaveBeenCalledTimes(1)
     const savedTransactions = vi.mocked(financeService.saveTransactions).mock.calls[0]?.[0] as Transaction[]
+    expect(savedTransactions[0]).toMatchObject({ isConfirmed: false, confirmedAt: null })
     expect(savedTransactions[0].category).toBe('Geral')
     expect(vi.mocked(financeService.saveCategory)).toHaveBeenCalledWith('Geral', 'saida')
     expect(confirmed.response.type).toBe('text')

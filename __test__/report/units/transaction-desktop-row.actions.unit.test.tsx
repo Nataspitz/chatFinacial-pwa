@@ -28,6 +28,8 @@ const buildActionContext = (isLocked: boolean): TransactionActionContext => ({
   deletingId: null,
   isSavingEdit: false,
   onConfirmStart: vi.fn(),
+  onAllocationStart: vi.fn(),
+  onRefundStart: vi.fn(),
   onDelete: vi.fn(),
   onDuplicate: vi.fn(),
   onEditCancel: vi.fn(),

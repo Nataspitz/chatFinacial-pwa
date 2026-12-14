@@ -33,10 +33,13 @@ export const getDefaultPaymentMethodByType = (
 ): PaymentMethod => (type === 'entrada' ? settings.defaultPaymentMethodEntrada : settings.defaultPaymentMethodSaida)
 
 export const getDefaultConfirmedByType = (
-  _settings: TransactionSettings,
-  _type: Transaction['type'],
+  settings: TransactionSettings,
+  type: Transaction['type'],
   date: string
-): boolean => normalizeDate(date) <= getTodayDate()
+): boolean => {
+  const enabled = type === 'entrada' ? settings.defaultConfirmedEntrada : settings.defaultConfirmedSaida
+  return enabled && normalizeDate(date) <= getTodayDate()
+}
 
 export const normalizeTransactionBySettings = (
   transaction: Transaction,

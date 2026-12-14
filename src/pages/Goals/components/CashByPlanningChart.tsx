@@ -65,11 +65,11 @@ export const CashByPlanningChart = ({ data }: CashByPlanningChartProps): JSX.Ele
               ))}
             </Pie>
             <Tooltip
-              formatter={(value: number, name: string, item) => {
+              formatter={(value, name, item) => {
                 const payload = item.payload as { percentageOfAccount?: number }
                 return [
-                  hasData ? `${formatCurrency(value)} (${formatPercent(payload.percentageOfAccount ?? 0)})` : 'Sem dados',
-                  name
+                  hasData ? `${formatCurrency(Number(value))} (${formatPercent(payload.percentageOfAccount ?? 0)})` : 'Sem dados',
+                  String(name ?? '')
                 ]
               }}
               contentStyle={{

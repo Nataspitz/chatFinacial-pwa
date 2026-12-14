@@ -6,7 +6,7 @@ import styles from '../Goals.module.css'
 interface GoalMenuProps {
   goal: Goal
   isOpen: boolean
-  menuRef: RefObject<HTMLDivElement>
+  menuRef: RefObject<HTMLDivElement | null>
   onToggle: () => void
   onEdit: (goalId: string) => void
   onUpdateStatus: (goal: Goal, status: GoalStatus) => void

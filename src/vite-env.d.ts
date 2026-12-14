@@ -25,12 +25,13 @@ interface FileSystemDirectoryHandle {
   getFileHandle(name: string, options?: { create?: boolean }): Promise<FileSystemFileHandle>
 }
 
-interface Window {
-  showDirectoryPicker?: (options?: { mode?: 'read' | 'readwrite'; startIn?: 'documents' | 'downloads' | 'desktop' }) => Promise<FileSystemDirectoryHandle>
-}
-
 declare global {
+  namespace JSX {
+    type Element = import('react').JSX.Element
+  }
+
   interface Window {
+    showDirectoryPicker?: (options?: { mode?: 'read' | 'readwrite'; startIn?: 'documents' | 'downloads' | 'desktop' }) => Promise<FileSystemDirectoryHandle>
     api?: {
       exportReportPdf: (
         payload: import('./types/report-export.types').ExportReportPdfPayload

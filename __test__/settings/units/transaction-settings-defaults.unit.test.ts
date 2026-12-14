@@ -18,6 +18,14 @@ describe('Transaction settings defaults - unit', () => {
     })
   })
 
+  it('respeita a preferência de cada tipo sem antecipar lançamentos futuros', () => {
+    const settings = { ...DEFAULT_TRANSACTION_SETTINGS, defaultConfirmedSaida: false }
+    expect(getDefaultConfirmedByType(settings, 'saida', '2020-01-01')).toBe(false)
+    expect(getDefaultConfirmedByType(settings, 'entrada', '2020-01-01')).toBe(true)
+    expect(getDefaultConfirmedByType(settings, 'entrada', '2999-01-01')).toBe(false)
+    expect(getDefaultConfirmedByType({ ...settings, defaultConfirmedEntrada: false }, 'entrada', '2020-01-01')).toBe(false)
+  })
+
   it('resolve defaults por tipo para pagamento e confirmado', () => {
     expect(getDefaultPaymentMethodByType(DEFAULT_TRANSACTION_SETTINGS, 'entrada')).toBe('pix')
     expect(getDefaultPaymentMethodByType(DEFAULT_TRANSACTION_SETTINGS, 'saida')).toBe('pix')

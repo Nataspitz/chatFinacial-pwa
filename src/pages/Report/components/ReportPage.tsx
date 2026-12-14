@@ -20,7 +20,7 @@ import { CreateTransactionModal } from './CreateTransactionModal'
 import { CategoryManagerModal } from './CategoryManagerModal'
 import { ReimburseTransactionModal } from './ReimburseTransactionModal'
 import { TransactionAllocationModal } from './TransactionAllocationModal'
-import { formatDate } from './report-page.date-utils'
+import { formatDate, getTodayDate } from './report-page.date-utils'
 import { formatCurrency } from './report-page.utils'
 import { useReportData } from '../hooks/useReportData'
 import { useReportFilters } from '../hooks/useReportFilters'
@@ -101,12 +101,12 @@ export const ReportPage = (): JSX.Element => {
     storeReportLayout(value)
   }
 
-  const handleOpenCreateTransaction = (date?: string): void => {
+  const handleOpenCreateTransaction = (): void => {
     create.setCreateFeedback('')
     categories.setNewCategoryName('')
     create.setCreateForm((prev) => ({
       ...prev,
-      date: date ?? prev.date,
+      date: getTodayDate(),
       paymentMethod: getDefaultPaymentMethodByType(transactionSettings, prev.type),
       isMonthlyCost: prev.type === 'saida' ? transactionSettings.defaultMonthlyCostSaida : false,
       installmentCount: 1,

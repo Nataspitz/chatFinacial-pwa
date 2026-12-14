@@ -204,14 +204,14 @@ const exportReportPdfOnWeb = async (payload: ExportReportPdfPayload): Promise<Ex
   const accent = [79, 124, 255] as const
   const surface = [233, 240, 255] as const
 
-  const drawText = (text: string, x: number, y: number, options?: { size?: number; color?: readonly number[]; style?: 'normal' | 'bold'; align?: 'left' | 'right' }) => {
+  const drawText = (text: string, x: number, y: number, options?: { size?: number; color?: readonly [number, number, number]; style?: 'normal' | 'bold'; align?: 'left' | 'right' }) => {
     doc.setFont(baseFont, options?.style ?? 'normal')
     doc.setFontSize(options?.size ?? 11)
     doc.setTextColor(...(options?.color ?? primary))
     doc.text(text, x, y, { align: options?.align ?? 'left' })
   }
 
-  const drawWrappedText = (text: string, x: number, y: number, width: number, options?: { size?: number; color?: readonly number[]; style?: 'normal' | 'bold' }) => {
+  const drawWrappedText = (text: string, x: number, y: number, width: number, options?: { size?: number; color?: readonly [number, number, number]; style?: 'normal' | 'bold' }) => {
     doc.setFont(baseFont, options?.style ?? 'normal')
     doc.setFontSize(options?.size ?? 11)
     doc.setTextColor(...(options?.color ?? primary))
@@ -520,20 +520,22 @@ const toLegacyTransactionStatusValue = (status: unknown): string | null => {
   return null
 }
 
-const toLegacyTransactionStatusPayload = <T extends Record<string, unknown> | Array<Record<string, unknown>>>(
-  payload: T
-): T | null => {
+type TransactionPayload = Record<string, unknown>
+
+function toLegacyTransactionStatusPayload(payload: TransactionPayload[]): TransactionPayload[] | null
+function toLegacyTransactionStatusPayload(payload: TransactionPayload): TransactionPayload | null
+function toLegacyTransactionStatusPayload(payload: TransactionPayload | TransactionPayload[]): TransactionPayload | TransactionPayload[] | null {
   if (Array.isArray(payload)) {
-    const legacyRows = payload.map((row) => {
-      const legacyStatus = toLegacyTransactionStatusValue(row.status)
-      return legacyStatus ? { ...row, status: legacyStatus } : null
-    })
-
-    return legacyRows.every(Boolean) ? legacyRows as T : null
+    const rows: TransactionPayload[] = []
+    for (const row of payload) {
+      const legacy = toLegacyTransactionStatusPayload(row)
+      if (!legacy) return null
+      rows.push(legacy)
+    }
+    return rows
   }
-
-  const legacyStatus = toLegacyTransactionStatusValue(payload.status)
-  return legacyStatus ? { ...payload, status: legacyStatus } as T : null
+  const status = toLegacyTransactionStatusValue(payload.status)
+  return status ? { ...payload, status } : null
 }
 
 const withoutTransactionStatusPayload = <T extends Record<string, unknown> | Array<Record<string, unknown>>>(
@@ -655,88 +657,81 @@ const updateTransactionWithFallback = async (
   throw new Error('Não foi possível editar a transação por incompatibilidade de schema.')
 }
 
+// Page every schema variant in the same deterministic order, including tied timestamps.
+async function readTransactions(userId: string, fields: string, scope: 'active' | 'deleted' | 'legacy' = 'active') {
+  const rows: TransactionRow[] = []
+  const pageSize = 500
+  let total: number | null = null
+  do {
+    const query = supabase.from('transactions')
+      .select<string, TransactionRow>(fields, rows.length === 0 ? { count: 'exact' } : {})
+      .eq('user_id', userId)
+    if (scope === 'active') query.is('deleted_at', null)
+    if (scope === 'deleted') query.not('deleted_at', 'is', null).order('deleted_at', { ascending: false })
+
+    const { data, error, count } = await query
+      .order('date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .range(rows.length, rows.length + pageSize - 1)
+
+    if (error) {
+      if (rows.length) throw error
+      return { data: [], error }
+    }
+    if (!rows.length) total = count ?? null
+    if (!data.length) {
+      if (total !== null && rows.length < total) throw new Error('A lista de transações mudou. Atualize os dados.')
+      break
+    }
+    rows.push(...data)
+    if (total === null && data.length < pageSize) break
+  } while (total === null || rows.length < total)
+  return { data: rows, error: null }
+}
+
 export const financeService = {
   getTransactions: async (): Promise<Transaction[]> => {
     const userId = await getUserId()
 
-    const responseWithMonthlyEndDate = await supabase
-      .from('transactions')
-      .select(TRANSACTION_REFUND_FIELDS_WITH_MONTHLY_END_DATE)
-      .eq('user_id', userId)
-      .is('deleted_at', null)
-      .order('date', { ascending: false })
-      .order('created_at', { ascending: false })
+    const responseWithMonthlyEndDate = await readTransactions(userId, TRANSACTION_REFUND_FIELDS_WITH_MONTHLY_END_DATE)
     const response = responseWithMonthlyEndDate.error
-      ? await supabase
-          .from('transactions')
-          .select(TRANSACTION_REIMBURSEMENT_FIELDS_WITH_MONTHLY_END_DATE)
-          .eq('user_id', userId)
-          .is('deleted_at', null)
-          .order('date', { ascending: false })
-          .order('created_at', { ascending: false })
+      ? await readTransactions(userId, TRANSACTION_REIMBURSEMENT_FIELDS_WITH_MONTHLY_END_DATE)
       : responseWithMonthlyEndDate
 
     if (response.error) {
-      const baseWithMonthlyEndDate = await supabase
-        .from('transactions')
-        .select(TRANSACTION_FIELDS_WITH_MONTHLY_END_DATE)
-        .eq('user_id', userId)
-        .is('deleted_at', null)
-        .order('date', { ascending: false })
-        .order('created_at', { ascending: false })
+      const baseWithMonthlyEndDate = await readTransactions(userId, TRANSACTION_FIELDS_WITH_MONTHLY_END_DATE)
 
       if (!baseWithMonthlyEndDate.error) {
-        return ((baseWithMonthlyEndDate.data ?? []) as TransactionRow[]).map(mapRow)
+        return baseWithMonthlyEndDate.data.map(mapRow)
       }
 
       if (extractMissingColumnName(response.error) === 'monthly_end_date') {
-        const withoutMonthlyEndDate = await supabase
-          .from('transactions')
-          .select(TRANSACTION_REIMBURSEMENT_FIELDS)
-          .eq('user_id', userId)
-          .is('deleted_at', null)
-          .order('date', { ascending: false })
-          .order('created_at', { ascending: false })
+        const withoutMonthlyEndDate = await readTransactions(userId, TRANSACTION_REIMBURSEMENT_FIELDS)
 
         if (!withoutMonthlyEndDate.error) {
-          return ((withoutMonthlyEndDate.data ?? []) as TransactionRow[]).map(mapRow)
+          return withoutMonthlyEndDate.data.map(mapRow)
         }
 
-        const baseWithoutMonthlyEndDate = await supabase
-          .from('transactions')
-          .select(TRANSACTION_FIELDS)
-          .eq('user_id', userId)
-          .is('deleted_at', null)
-          .order('date', { ascending: false })
-          .order('created_at', { ascending: false })
+        const baseWithoutMonthlyEndDate = await readTransactions(userId, TRANSACTION_FIELDS)
 
         if (!baseWithoutMonthlyEndDate.error) {
-          return ((baseWithoutMonthlyEndDate.data ?? []) as TransactionRow[]).map(mapRow)
+          return baseWithoutMonthlyEndDate.data.map(mapRow)
         }
       }
 
       if (isMissingDeletedAtColumnError(response.error)) {
-        const noDeletedAt = await supabase
-          .from('transactions')
-          .select(response === responseWithMonthlyEndDate ? TRANSACTION_FIELDS_WITH_MONTHLY_END_DATE_WITHOUT_DELETED_AT : TRANSACTION_FIELDS_WITHOUT_DELETED_AT)
-          .eq('user_id', userId)
-          .order('date', { ascending: false })
-          .order('created_at', { ascending: false })
+        const noDeletedAt = await readTransactions(userId, response === responseWithMonthlyEndDate ? TRANSACTION_FIELDS_WITH_MONTHLY_END_DATE_WITHOUT_DELETED_AT : TRANSACTION_FIELDS_WITHOUT_DELETED_AT, 'legacy')
 
         if (!noDeletedAt.error) {
-          return ((noDeletedAt.data ?? []) as TransactionRow[]).map(mapRow)
+          return noDeletedAt.data.map(mapRow)
         }
 
         if (!isMissingConfirmedColumnError(noDeletedAt.error)) {
           throw noDeletedAt.error
         }
 
-        const legacyWithoutDeletedAt = await supabase
-          .from('transactions')
-          .select(LEGACY_TRANSACTION_FIELDS)
-          .eq('user_id', userId)
-          .order('date', { ascending: false })
-          .order('created_at', { ascending: false })
+        const legacyWithoutDeletedAt = await readTransactions(userId, LEGACY_TRANSACTION_FIELDS, 'legacy')
 
         if (legacyWithoutDeletedAt.error) {
           throw legacyWithoutDeletedAt.error
@@ -755,13 +750,7 @@ export const financeService = {
         throw response.error
       }
 
-      const fallback = await supabase
-        .from('transactions')
-        .select(LEGACY_TRANSACTION_FIELDS)
-        .eq('user_id', userId)
-        .is('deleted_at', null)
-        .order('date', { ascending: false })
-        .order('created_at', { ascending: false })
+      const fallback = await readTransactions(userId, LEGACY_TRANSACTION_FIELDS)
 
       if (fallback.error) {
         if (isMissingDeletedAtColumnError(fallback.error)) {
@@ -779,46 +768,25 @@ export const financeService = {
       )
     }
 
-    return ((response.data ?? []) as TransactionRow[]).map(mapRow)
+    return response.data.map(mapRow)
   },
 
   getDeletedTransactions: async (): Promise<Transaction[]> => {
     const userId = await getUserId()
 
-    const response = await supabase
-      .from('transactions')
-      .select(TRANSACTION_REFUND_FIELDS)
-      .eq('user_id', userId)
-      .not('deleted_at', 'is', null)
-      .order('deleted_at', { ascending: false })
-      .order('date', { ascending: false })
-      .order('created_at', { ascending: false })
+    const response = await readTransactions(userId, TRANSACTION_REFUND_FIELDS, 'deleted')
 
     if (response.error) {
-      const reimbursementResponse = await supabase
-        .from('transactions')
-        .select(TRANSACTION_REIMBURSEMENT_FIELDS)
-        .eq('user_id', userId)
-        .not('deleted_at', 'is', null)
-        .order('deleted_at', { ascending: false })
-        .order('date', { ascending: false })
-        .order('created_at', { ascending: false })
+      const reimbursementResponse = await readTransactions(userId, TRANSACTION_REIMBURSEMENT_FIELDS, 'deleted')
 
       if (!reimbursementResponse.error) {
-        return ((reimbursementResponse.data ?? []) as TransactionRow[]).map(mapRow)
+        return reimbursementResponse.data.map(mapRow)
       }
 
-      const baseResponse = await supabase
-        .from('transactions')
-        .select(TRANSACTION_FIELDS)
-        .eq('user_id', userId)
-        .not('deleted_at', 'is', null)
-        .order('deleted_at', { ascending: false })
-        .order('date', { ascending: false })
-        .order('created_at', { ascending: false })
+      const baseResponse = await readTransactions(userId, TRANSACTION_FIELDS, 'deleted')
 
       if (!baseResponse.error) {
-        return ((baseResponse.data ?? []) as TransactionRow[]).map(mapRow)
+        return baseResponse.data.map(mapRow)
       }
 
       if (isMissingDeletedAtColumnError(response.error)) {
@@ -829,13 +797,7 @@ export const financeService = {
         throw response.error
       }
 
-      const fallback = await supabase
-        .from('transactions')
-        .select(LEGACY_TRANSACTION_FIELDS)
-        .eq('user_id', userId)
-        .not('deleted_at', 'is', null)
-        .order('date', { ascending: false })
-        .order('created_at', { ascending: false })
+      const fallback = await readTransactions(userId, LEGACY_TRANSACTION_FIELDS, 'deleted')
 
       if (fallback.error) {
         throw fallback.error
@@ -850,7 +812,7 @@ export const financeService = {
       )
     }
 
-    return ((response.data ?? []) as TransactionRow[]).map(mapRow)
+    return response.data.map(mapRow)
   },
 
   saveTransactions: async (transactions: Transaction[]): Promise<void> => {

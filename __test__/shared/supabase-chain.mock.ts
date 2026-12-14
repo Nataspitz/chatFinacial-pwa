@@ -12,6 +12,7 @@ export interface SupabaseChainMock {
   in: ReturnType<typeof vi.fn>
   gte: ReturnType<typeof vi.fn>
   lte: ReturnType<typeof vi.fn>
+  range: ReturnType<typeof vi.fn>
   order: ReturnType<typeof vi.fn>
   single: ReturnType<typeof vi.fn>
   maybeSingle: ReturnType<typeof vi.fn>
@@ -30,6 +31,7 @@ export const createSupabaseChain = (response: unknown): SupabaseChainMock => {
     in: vi.fn(),
     gte: vi.fn(),
     lte: vi.fn(),
+    range: vi.fn(),
     order: vi.fn(),
     single: vi.fn(),
     maybeSingle: vi.fn()
@@ -46,6 +48,7 @@ export const createSupabaseChain = (response: unknown): SupabaseChainMock => {
   chain.in.mockReturnValue(chain)
   chain.gte.mockReturnValue(chain)
   chain.lte.mockReturnValue(chain)
+  chain.range.mockReturnValue(chain)
   chain.order.mockReturnValue(chain)
   chain.single.mockResolvedValue(response)
   chain.maybeSingle.mockResolvedValue(response)
@@ -56,7 +59,7 @@ export const createSupabaseChain = (response: unknown): SupabaseChainMock => {
 export const createThenableSupabaseChain = (response: unknown): SupabaseChainMock & PromiseLike<unknown> => {
   const chain = createSupabaseChain(response) as SupabaseChainMock & PromiseLike<unknown>
 
-  chain.then = vi.fn((onFulfilled, onRejected) => Promise.resolve(response).then(onFulfilled, onRejected))
+  chain.then = (onFulfilled, onRejected) => Promise.resolve(response).then(onFulfilled, onRejected)
 
   return chain
 }
