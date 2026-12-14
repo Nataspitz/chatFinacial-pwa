@@ -38,9 +38,22 @@ export interface TimePoint {
 }
 
 export interface HealthSnapshot {
-  averageProfitLast3: number
-  revenueGrowth: number | null
-  expenseGrowth: number | null
-  trend: 'subindo' | 'descendo' | 'estavel'
-  expenseGrowingFaster: boolean | null
+  asOf: string
+  previousEnd: string
+  closedEnd: string
+  cash: number | null
+  cashChange: number | null
+  burn: number | null
+  runway: number | null
+  growth: number | null
+}
+
+export interface CategorySlice {
+  name: string
+  value: number
+}
+
+export interface CategoryBreakdown {
+  revenue: CategorySlice[]
+  expense: CategorySlice[]
 }

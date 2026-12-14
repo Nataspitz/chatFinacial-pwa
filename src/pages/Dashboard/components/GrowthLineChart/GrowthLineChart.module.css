@@ -1,22 +1,46 @@
 .chartWrap {
-  width: 100%;
+  --income-line: #007954;
+  --expense-line: #cb2844;
   min-width: 0;
-  border: 1px solid color-mix(in srgb, var(--card-border) 86%, transparent);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--bg-secondary) 88%, transparent);
-  padding: var(--space-2);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--curve-middle) 5%, var(--bg-secondary)), var(--bg-secondary));
+  padding: 8px;
+  box-shadow: var(--panel-inset);
 }
 
-.chartWrap :global(.recharts-cartesian-grid line) {
-  stroke: color-mix(in srgb, var(--border-color) 90%, transparent);
-  stroke-dasharray: 4 4;
+[data-theme='dark'] .chartWrap {
+  --income-line: #32e4ac;
+  --expense-line: #ff6276;
 }
 
-.chartWrap :global(.recharts-cartesian-axis-tick-value) {
-  fill: var(--text-secondary);
-  font-size: 11px;
+.revenue { --glow: var(--income-line); }
+.expense { --glow: var(--expense-line); }
+
+.chartWrap :global(.recharts-area-curve) {
+  filter: drop-shadow(0 2px 4px color-mix(in srgb, var(--glow) 42%, transparent));
 }
 
-.chartWrap :global(.recharts-curve.recharts-line-curve) {
-  filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--brand-500) 24%, transparent));
+.legend, .legend span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.legend {
+  gap: 24px;
+  padding: 10px 0 6px;
+  color: var(--text-primary);
+  font-size: .83rem;
+  font-weight: 600;
+}
+
+.legend span { gap: 8px; }
+
+.legend i {
+  width: 18px;
+  height: 3px;
+  border-radius: 4px;
+  background: currentColor;
+  box-shadow: 0 0 7px color-mix(in srgb, currentColor 35%, transparent);
 }

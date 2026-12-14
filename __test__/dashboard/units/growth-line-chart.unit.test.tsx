@@ -22,9 +22,9 @@ describe('GrowthLineChart - unit', () => {
       />
     )
 
-    expect(__rechartsMock.getLines()).toEqual([
-      expect.objectContaining({ dataKey: 'revenue', name: 'Receita', stroke: '#16c784' }),
-      expect.objectContaining({ dataKey: 'expense', name: 'Despesa', stroke: '#ef4444' })
+    expect(__rechartsMock.getAreas()).toEqual([
+      expect.objectContaining({ dataKey: 'revenue', name: 'Receita', stroke: 'var(--income-line)', fill: expect.stringMatching(/^url/) }),
+      expect.objectContaining({ dataKey: 'expense', name: 'Despesa', stroke: 'var(--expense-line)', fill: expect.stringMatching(/^url/) })
     ])
   })
 })

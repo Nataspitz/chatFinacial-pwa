@@ -12,18 +12,25 @@ export const buildDashboardHookMock = () => ({
     { label: '2026', revenue: 1300, expense: 300, profit: 1000, cumulativeProfit: 1700 }
   ],
   performanceOverviewCurrentYear: 2026,
+  executiveResultAmount: 1000,
+  categoryBreakdown: {
+    revenue: [{ name: 'Hospedagem direta', value: 975 }, { name: 'Airbnb', value: 325 }],
+    expense: [{ name: 'Limpeza', value: 300 }]
+  },
   currentTotals: { revenue: 1300, expense: 300, profit: 1000 },
   error: '',
   executiveCurrentTotals: { revenue: 1300, expense: 300, profit: 1000 },
   executiveMargin: 76.92,
-  expenseGrowth: 10,
   hasDataInSelection: true,
   healthSnapshot: {
-    averageProfitLast3: 450,
-    revenueGrowth: 20,
-    expenseGrowth: 10,
-    trend: 'subindo' as const,
-    expenseGrowingFaster: false
+    asOf: '2026-04-17',
+    previousEnd: '2026-03-17',
+    closedEnd: '2026-03-31',
+    cash: 1500,
+    cashChange: 1000,
+    burn: 300,
+    runway: 5,
+    growth: 20
   },
   investmentAmount: null,
   isCompanySettingsModalOpen: false,
@@ -37,8 +44,6 @@ export const buildDashboardHookMock = () => ({
   mode: 'monthly' as const,
   periodLabel: 'Abr/2026',
   profitVariationAmount: 100,
-  profitVariation: 10,
-  revenueGrowth: 20,
   roi: null,
   selectedMonth: 4,
   selectedYear: 2026,

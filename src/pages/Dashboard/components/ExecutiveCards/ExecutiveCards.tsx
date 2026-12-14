@@ -1,4 +1,8 @@
+import type { JSX } from 'react'
+import { FiArrowDownLeft, FiArrowUpRight, FiDollarSign, FiPercent, FiActivity } from 'react-icons/fi'
 ﻿import styles from './ExecutiveCards.module.css'
+
+const icons = { revenue: FiArrowDownLeft, expense: FiArrowUpRight, balance: FiDollarSign, margin: FiPercent, variation: FiActivity }
 
 interface ExecutiveCardsProps {
   revenue: string
@@ -58,17 +62,19 @@ export const ExecutiveCards = ({ revenue, expense, profit, margin, variation, va
 
   return (
     <section className={styles.grid} aria-label="Resumo executivo">
-      {items.map((item) => (
-        <article
-          key={item.label}
-          className={`${styles.card} ${styles[item.variant]}`}
-          data-tooltip={item.explanation}
-          title={item.explanation}
-        >
-          <p className={styles.label}>{item.label}</p>
-          <strong className={[styles.value, styles[item.tone ?? 'neutral']].join(' ')}>{item.value}</strong>
-        </article>
-      ))}
+      {items.map((item) => {
+        const Icon = icons[item.variant]
+        return (
+          <article
+            key={item.label}
+            className={`${styles.card} ${styles[item.variant]}`}
+            title={item.explanation}
+          >
+            <p className={styles.label}><Icon aria-hidden />{item.label}</p>
+            <strong className={[styles.value, styles[item.tone ?? 'neutral']].join(' ')}>{item.value}</strong>
+          </article>
+        )
+      })}
     </section>
   )
 }

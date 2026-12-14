@@ -3,9 +3,9 @@
   --report-space-base: var(--space-4);
   --report-space-section: var(--space-6);
   --report-positive-light: color-mix(in srgb, #2f9d72 18%, var(--card-bg));
-  --report-positive-strong: color-mix(in srgb, #2f9d72 86%, var(--text-primary));
+  --report-positive-strong: var(--success-500);
   --report-negative-light: color-mix(in srgb, #c36472 18%, var(--card-bg));
-  --report-negative-strong: color-mix(in srgb, #c36472 84%, var(--text-primary));
+  --report-negative-strong: var(--danger-500);
   --report-transition-fast: 180ms ease;
   --report-transition-soft: 180ms ease;
   display: grid;
@@ -13,10 +13,6 @@
   animation: reportPageEnter 320ms ease-out;
 }
 
-[data-theme='dark'] .page {
-  --card-bg: #151a22;
-  --card-border: color-mix(in srgb, #ffffff 8%, transparent);
-}
 
 .pageHeader {
   padding: 22px 0 6px;
@@ -975,11 +971,11 @@
 }
 
 .resultHeaderPositive {
-  background: linear-gradient(120deg, color-mix(in srgb, #102821 74%, #16c784 16%), var(--bg-secondary));
+  background: linear-gradient(120deg, color-mix(in srgb, var(--success-500) 14%, var(--card-bg)), var(--bg-secondary));
 }
 
 .resultHeaderNegative {
-  background: linear-gradient(120deg, color-mix(in srgb, #2a1218 74%, #ef4444 16%), var(--bg-secondary));
+  background: linear-gradient(120deg, color-mix(in srgb, var(--danger-500) 14%, var(--card-bg)), var(--bg-secondary));
 }
 
 .viewSwitcher {
@@ -2010,3 +2006,13 @@
     justify-content: flex-end;
   }
 }
+
+.section:where(:not(.sectionFuture)), .mobileActionsDrawer, .mobileItem {
+  background: var(--panel-surface);
+  box-shadow: var(--panel-shadow);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+}
+
+.searchInputWrap input { box-shadow: none; }
+.resultHeader { box-shadow: var(--panel-shadow); }

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import type { JSX } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { FiFilter } from 'react-icons/fi'
 import { Button, ModalBase } from '../../../../components/ui'
 import type { DashboardViewMode } from '../../types'
@@ -9,6 +10,7 @@ interface DashboardFiltersProps {
   selectedMonth: number
   mode: DashboardViewMode
   years: number[]
+  helpAction?: ReactNode
   onYearChange: (value: number) => void
   onMonthChange: (value: number) => void
   onModeChange: (value: DashboardViewMode) => void
@@ -43,6 +45,7 @@ export const DashboardFilters = ({
   selectedMonth,
   mode,
   years,
+  helpAction,
   onYearChange,
   onMonthChange,
   onModeChange
@@ -87,6 +90,7 @@ export const DashboardFilters = ({
         >
           <FiFilter />
         </button>
+        {helpAction}
       </section>
 
       <ModalBase
@@ -114,7 +118,7 @@ export const DashboardFilters = ({
             </label>
 
             <label className={styles.field}>
-              <span>Mes</span>
+              <span>Mês</span>
               <select
                 value={draftMonth}
                 disabled={draftMode === 'annual'}
@@ -129,20 +133,20 @@ export const DashboardFilters = ({
             </label>
           </div>
 
-          <div className={styles.modeToggle} role="group" aria-label="Modo de visualizacao">
+          <div className={styles.modeToggle} role="group" aria-label="Modo de visualização">
             <button
               type="button"
               className={draftMode === 'monthly' ? `${styles.modeButton} ${styles.active}` : styles.modeButton}
               onClick={() => setDraftMode('monthly')}
             >
-              Visao mensal
+              Visão mensal
             </button>
             <button
               type="button"
               className={draftMode === 'annual' ? `${styles.modeButton} ${styles.active}` : styles.modeButton}
               onClick={() => setDraftMode('annual')}
             >
-              Visao anual
+              Visão anual
             </button>
           </div>
 

@@ -1,3 +1,4 @@
+import { parseTransactionDate } from '../../../src/pages/Dashboard/dashboard-calculations'
 import type { NormalizedTransaction } from '../../../src/pages/Dashboard/types'
 import type { Transaction } from '../../../src/types/transaction.types'
 
@@ -5,7 +6,8 @@ export const buildNormalizedTransaction = (
   date: string,
   overrides: Partial<Transaction> = {}
 ): NormalizedTransaction => {
-  const parsedDate = new Date(date)
+  const parsedDate = parseTransactionDate(date)
+  if (!parsedDate) throw new Error('Data inválida no teste')
   return {
     id: overrides.id ?? crypto.randomUUID(),
     type: overrides.type ?? 'entrada',

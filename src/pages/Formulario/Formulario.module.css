@@ -107,3 +107,10 @@
     padding: var(--space-2);
   }
 }
+
+.container {
+  background: var(--panel-surface);
+  box-shadow: var(--panel-shadow);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+}

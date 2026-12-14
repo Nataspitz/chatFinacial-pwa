@@ -292,3 +292,13 @@
     grid-template-columns: 1fr;
   }
 }
+
+.calendarWrap, .toolbar {
+  background: var(--panel-surface);
+  box-shadow: var(--panel-shadow);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+}
+
+.toolbar, .calendarWrap { padding: clamp(6px, 1.5vw, 18px); }
+.selectedCell { box-shadow: inset 0 0 0 2px var(--curve-middle), var(--shadow-md); }

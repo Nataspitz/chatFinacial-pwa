@@ -2,17 +2,15 @@
 import {
   buildPerformanceOverviewSeries,
   buildLast12MonthsSeries,
-  buildLastNPeriodProfits,
   calculateAccumulatedProfit,
-  calculateGrowthPercent,
   calculateMargin,
-  calculateMovingAverage,
   calculateRoi,
   getPreviousPeriod,
 } from '../dashboard-calculations'
 import { useDashboardSources } from './useDashboardSources'
 import {
   MONTH_NAMES,
+  buildCategoryBreakdown,
   buildSummaryCurrentYearSeries,
   buildSummaryLineSeries,
   calculateReportMonthTotals,
@@ -24,7 +22,8 @@ import {
   isValidYearSummary,
   toPeriodTotals
 } from './dashboard-summary.utils'
-import type { DashboardViewMode, HealthSnapshot } from '../types'
+import { calculateCashHealth } from '../cash-health'
+import type { DashboardViewMode } from '../types'
 
 export const useDashboardData = () => {
   const currentYear = new Date().getFullYear()
@@ -62,10 +61,15 @@ export const useDashboardData = () => {
 
   const today = toIsoDate(new Date())
   const selectedYearSummaries = summariesByYear[selectedYear] ?? []
-  const currentYearSummaries = summariesByYear[currentYear] ?? []
   const hasValidSelectedYearSummary = isValidYearSummary(selectedYearSummaries, selectedYear)
+  const currentYearSummaries = summariesByYear[currentYear] ?? []
   const hasValidCurrentYearSummary = isValidYearSummary(currentYearSummaries, currentYear)
   const summarySource: 'database' | 'fallback' = hasValidSelectedYearSummary ? 'database' : 'fallback'
+
+  const categoryBreakdown = useMemo(
+    () => buildCategoryBreakdown(transactions, mode, selectedYear, selectedMonth, today),
+    [transactions, mode, selectedYear, selectedMonth, today]
+  )
 
   const annualSeries = useMemo(() => {
     if (mode !== 'annual') return []
@@ -122,21 +126,6 @@ export const useDashboardData = () => {
   const profitVariationAmount = useMemo(
     () => executiveCurrentTotals.profit - executivePreviousTotals.profit,
     [executiveCurrentTotals.profit, executivePreviousTotals.profit]
-  )
-
-  const profitVariation = useMemo(
-    () => calculateGrowthPercent(executiveCurrentTotals.profit, executivePreviousTotals.profit),
-    [executiveCurrentTotals.profit, executivePreviousTotals.profit]
-  )
-
-  const revenueGrowth = useMemo(
-    () => calculateGrowthPercent(currentTotals.revenue, previousTotals.revenue),
-    [currentTotals.revenue, previousTotals.revenue]
-  )
-
-  const expenseGrowth = useMemo(
-    () => calculateGrowthPercent(currentTotals.expense, previousTotals.expense),
-    [currentTotals.expense, previousTotals.expense]
   )
 
   const performanceCutoffTime = useMemo(() => {
@@ -199,36 +188,15 @@ export const useDashboardData = () => {
     )
   }, [annualSeries, mode, selectedMonth, selectedYear, selectedYearSummaries, summarySource, today, transactions])
 
-  const healthSnapshot = useMemo<HealthSnapshot>(() => {
-    const periodProfits = mode === 'annual' || summarySource === 'database'
-      ? lineSeries.slice(-3).map((item) => item.profit)
-      : buildLastNPeriodProfits(transactions, mode, selectedYear, selectedMonth, 3)
-    const averageProfitLast3 = periodProfits.reduce((acc, value) => acc + value, 0) / periodProfits.length
-
-    const lastSixProfits = lineSeries.map((item) => item.profit)
-    const shortMovingAverage = calculateMovingAverage(lastSixProfits, 3)
-    const longMovingAverage = calculateMovingAverage(lastSixProfits, 6)
-
-    const trend: 'subindo' | 'descendo' | 'estavel' =
-      shortMovingAverage === null || longMovingAverage === null
-        ? 'estavel'
-        : shortMovingAverage > longMovingAverage
-          ? 'subindo'
-          : shortMovingAverage < longMovingAverage
-            ? 'descendo'
-            : 'estavel'
-
-    const expenseGrowingFaster =
-      revenueGrowth === null || expenseGrowth === null ? null : expenseGrowth > revenueGrowth
-
-    return {
-      averageProfitLast3,
-      revenueGrowth,
-      expenseGrowth,
-      trend,
-      expenseGrowingFaster
-    }
-  }, [transactions, mode, selectedYear, selectedMonth, lineSeries, revenueGrowth, expenseGrowth, summarySource])
+  const healthSnapshot = useMemo(() => calculateCashHealth({
+    transactions,
+    mode,
+    year: selectedYear,
+    month: selectedMonth,
+    today,
+    baseAmount: businessSettingsFailed ? null : businessSettings?.account_balance_base_amount ?? 0,
+    baseDate: businessSettings?.account_balance_base_date ?? today
+  }), [transactions, mode, selectedYear, selectedMonth, today, businessSettingsFailed, businessSettings])
 
   const accumulatedProfit = useMemo(() => calculateAccumulatedProfit(transactions), [transactions])
 
@@ -270,6 +238,7 @@ export const useDashboardData = () => {
   return {
     accumulatedProfit,
     availableYears,
+    categoryBreakdown,
     businessSettingsFailed,
     performanceOverviewCurrentYearSeries,
     performanceOverviewTotalAnnualSeries,
@@ -279,7 +248,6 @@ export const useDashboardData = () => {
     executiveCurrentTotals,
     executiveResultAmount,
     executiveMargin,
-    expenseGrowth,
     hasDataInSelection,
     healthSnapshot,
     investmentAmount,
@@ -290,8 +258,6 @@ export const useDashboardData = () => {
     mode,
     periodLabel,
     profitVariationAmount,
-    profitVariation,
-    revenueGrowth,
     roi,
     selectedMonth,
     selectedYear,

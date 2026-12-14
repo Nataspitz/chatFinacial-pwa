@@ -3,10 +3,6 @@
   gap: var(--space-4);
 }
 
-[data-theme='dark'] .page {
-  --card-bg: #151a22;
-  --card-border: color-mix(in srgb, #ffffff 8%, transparent);
-}
 
 .summaryGrid {
   display: grid;
@@ -359,4 +355,11 @@
     width: 100%;
     justify-content: center;
   }
+}
+
+.notificationCard, .summaryGrid div {
+  background: var(--panel-surface);
+  box-shadow: var(--panel-shadow);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
 }

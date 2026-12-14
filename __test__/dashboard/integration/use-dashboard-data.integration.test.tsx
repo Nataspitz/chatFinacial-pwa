@@ -93,6 +93,17 @@ describe('useDashboardData - integration', () => {
     })
   })
 
+  it('mantém o saldo em conta do ano atual ao mudar o filtro principal', async () => {
+    const summaries = buildYearSummaries(2026, { 4: { accountBalance: 1147.67, resultBalance: 50 } })
+    vi.mocked(financialSummaryService.listYear).mockResolvedValue(summaries)
+    vi.mocked(financialSummaryService.refreshYear).mockResolvedValue(summaries)
+    const { result } = renderHook(() => useDashboardData())
+    await act(async () => {})
+    await act(async () => { result.current.setMode('annual'); result.current.setSelectedYear(2025) })
+    expect(result.current.performanceOverviewCurrentYear).toBe(2026)
+    expect(result.current.performanceOverviewCurrentYearSeries[3].cumulativeProfit).toBe(1147.67)
+  })
+
   it('monta serie de evolucao para o card de receita usando campo revenue', async () => {
     const { result } = renderHook(() => useDashboardData())
 
@@ -173,6 +184,30 @@ describe('useDashboardData - integration', () => {
     expect(result.current.lineSeries.slice(-4).map(point => point.expense)).toEqual([100, 100, 100, 0])
     await act(async () => { result.current.setMode('annual') })
     expect(result.current.currentTotals).toMatchObject({ revenue: 700, expense: 300, profit: 400 })
+  })
+
+  it('agrupa categorias por período, ordena valores e respeita recorrências, estornos e datas', async () => {
+    vi.mocked(financeService.getTransactions).mockResolvedValue([
+      buildTransaction({ id: '1', type: 'entrada', amount: 200, date: '2026-04-01', category: 'Booking' }),
+      buildTransaction({ id: '2', type: 'entrada', amount: 110, date: '2026-04-02', category: 'Airbnb' }),
+      buildTransaction({ id: '3', type: 'entrada', amount: 100, date: '2026-01-01', category: ' airbnb ' }),
+      buildTransaction({ id: '4', type: 'entrada', amount: 800, date: '2025-04-01', category: 'Direta' }),
+      { ...buildTransaction({ id: '5', type: 'saida', amount: 100, date: '2026-01-10', category: 'Internet', isMonthlyCost: true }),
+        monthlyEndDate: '2026-03-10' },
+      { ...buildTransaction({ id: '6', type: 'saida', amount: 50, date: '2026-04-02' }), status: 'refunded' },
+      buildTransaction({ id: '7', type: 'saida', amount: 80, date: '2026-04-30', isConfirmed: false })
+    ])
+    const { result } = renderHook(() => useDashboardData())
+    await act(async () => {})
+    expect(result.current.categoryBreakdown).toEqual({
+      revenue: [{ name: 'Booking', value: 200 }, { name: 'Airbnb', value: 110 }],
+      expense: []
+    })
+    await act(async () => { result.current.setMode('annual') })
+    expect(result.current.categoryBreakdown).toEqual({
+      revenue: [{ name: 'Airbnb', value: 210 }, { name: 'Booking', value: 200 }],
+      expense: [{ name: 'Internet', value: 300 }]
+    })
   })
 
   it('usa saldo em conta do resumo mensal como resultado executivo anual', async () => {

@@ -1,7 +1,7 @@
 .page {
   --dash-space-micro: var(--space-2);
   --dash-space-base: var(--space-4);
-  --dash-space-section: var(--space-6);
+  --dash-space-section: var(--space-4);
   --dash-transition: 180ms ease;
   display: grid;
   gap: var(--dash-space-section);
@@ -21,9 +21,9 @@
 }
 
 .pageHeader {
-  padding: 20px 0 22px;
-  border-bottom: 1px solid color-mix(in srgb, var(--border-color) 88%, transparent);
-  box-shadow: 0 6px 14px color-mix(in srgb, #000 7%, transparent);
+  padding: 4px 0 0;
+  border-bottom: 0;
+  box-shadow: none;
   gap: var(--dash-space-micro);
 }
 
@@ -35,7 +35,7 @@
 
 .pageHeader p {
   color: var(--text-secondary);
-  opacity: 0.76;
+  opacity: 1;
   font-size: var(--text-sm);
 }
 
@@ -159,15 +159,13 @@
   min-height: 42px;
 }
 
-.helpFloatingButton {
-  position: fixed;
+.helpButton {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  right: clamp(var(--space-2), 3vw, var(--space-4));
-  bottom: clamp(var(--space-2), 3vw, var(--space-4));
-  width: 52px;
-  height: 52px;
+  width: 42px;
+  height: 42px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--brand-700) 45%, transparent);
   background: linear-gradient(135deg, var(--brand-600), var(--brand-500));
@@ -177,22 +175,21 @@
   box-shadow: var(--shadow-md);
   cursor: pointer;
   text-decoration: none;
-  z-index: 90;
   transition: transform var(--dash-transition), filter var(--dash-transition), box-shadow var(--dash-transition);
 }
 
-.helpFloatingButton:hover {
+.helpButton:hover {
   transform: translateY(-2px);
   filter: brightness(1.08);
   box-shadow: var(--shadow-lg);
 }
 
-.helpFloatingButton:active {
+.helpButton:active {
   transform: translateY(1px);
   filter: brightness(0.98);
 }
 
-.helpFloatingButton:focus-visible {
+.helpButton:focus-visible {
   outline: none;
   box-shadow: 0 0 0 var(--space-1) color-mix(in srgb, var(--brand-500) 35%, transparent), var(--shadow-md);
 }
@@ -210,11 +207,15 @@
 
   .headerActions {
     width: 100%;
-    justify-content: stretch;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .valueVisibilityButton {
     width: 100%;
+    min-width: 0;
+    font-size: clamp(.72rem, 3.35vw, .88rem);
+    padding-inline: 4px;
     justify-content: center;
   }
 
@@ -226,3 +227,6 @@
     padding: var(--dash-space-base);
   }
 }
+
+.page, .layout { grid-template-columns: minmax(0, 1fr); }
+.twoColumns { align-items: start; }

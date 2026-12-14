@@ -305,3 +305,10 @@
     grid-template-columns: auto 1fr;
   }
 }
+
+.menu, .content {
+  background: var(--panel-surface);
+  box-shadow: var(--panel-shadow);
+  border: 1px solid var(--card-border);
+  border-radius: 18px;
+}

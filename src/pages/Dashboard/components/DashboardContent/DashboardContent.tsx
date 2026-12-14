@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import { ExecutiveCards } from '../ExecutiveCards/ExecutiveCards'
 import { GrowthLineChart } from '../GrowthLineChart/GrowthLineChart'
 import { HealthIndicators } from '../HealthIndicators/HealthIndicators'
@@ -5,29 +6,22 @@ import { PerformanceOverviewChart } from '../PerformanceOverviewChart/Performanc
 import { RevenueExpenseBarChart } from '../RevenueExpenseBarChart/RevenueExpenseBarChart'
 import { RoiSection } from '../RoiSection/RoiSection'
 import { SectionContainer } from '../SectionContainer/SectionContainer'
-import { TrendIndicators } from '../TrendIndicators/TrendIndicators'
-import type { PerformanceOverviewPoint, TimePoint } from '../../types'
+import type { CategoryBreakdown, HealthSnapshot, PerformanceOverviewPoint, TimePoint } from '../../types'
 import styles from '../../Dashboard.module.css'
 
 interface DashboardContentProps {
+  categoryBreakdown: CategoryBreakdown
   periodLabel: string
   revenue: number
   expense: number
   executiveProfit: number
   executiveMargin: number | null
   variationAmount: number
-  variationPercent: number | null
   performanceOverviewCurrentYearSeries: PerformanceOverviewPoint[]
   performanceOverviewTotalAnnualSeries: PerformanceOverviewPoint[]
   performanceOverviewCurrentYear: number
   lineSeries: TimePoint[]
-  healthSnapshot: {
-    averageProfitLast3: number
-    revenueGrowth: number | null
-    expenseGrowth: number | null
-    trend: 'subindo' | 'descendo' | 'estavel'
-    expenseGrowingFaster: boolean | null
-  }
+  healthSnapshot: HealthSnapshot | null
   businessSettingsFailed: boolean
   investmentAmount: number | null
   accumulatedProfit: number
@@ -40,12 +34,12 @@ interface DashboardContentProps {
 
 export const DashboardContent = ({
   periodLabel,
+  categoryBreakdown,
   revenue,
   expense,
   executiveProfit,
   executiveMargin,
   variationAmount,
-  variationPercent,
   performanceOverviewCurrentYearSeries,
   performanceOverviewTotalAnnualSeries,
   performanceOverviewCurrentYear,
@@ -64,6 +58,8 @@ export const DashboardContent = ({
 
   return (
     <div className={styles.layout}>
+      <HealthIndicators snapshot={healthSnapshot} periodLabel={periodLabel} valuesVisible={valuesVisible} />
+
       <SectionContainer title="Resumo executivo" description={`Período selecionado: ${periodLabel}`}>
         <ExecutiveCards
           revenue={withPrivacyMask(formatCurrency(revenue))}
@@ -75,56 +71,39 @@ export const DashboardContent = ({
         />
       </SectionContainer>
 
-      <SectionContainer
-        title="Visao geral de desempenho"
-        description="Saldo em conta por período (acumulado), sem considerar lançamentos futuros."
-      >
-        <PerformanceOverviewChart
-          currentYear={performanceOverviewCurrentYear}
-          currentYearData={performanceOverviewCurrentYearSeries}
-          totalAnnualData={performanceOverviewTotalAnnualSeries}
-        />
-      </SectionContainer>
+      <PerformanceOverviewChart
+        currentYear={performanceOverviewCurrentYear}
+        currentYearData={performanceOverviewCurrentYearSeries}
+        totalAnnualData={performanceOverviewTotalAnnualSeries}
+        valuesVisible={valuesVisible}
+      />
 
       <div className={styles.twoColumns}>
         <SectionContainer title="Evolução geral" description="Receitas e despesas por mês ou ano.">
-          <GrowthLineChart data={lineSeries} />
+          <GrowthLineChart data={lineSeries} valuesVisible={valuesVisible} />
         </SectionContainer>
 
-        <SectionContainer title="Receita vs despesa" description="Comparativo do período selecionado.">
-          <RevenueExpenseBarChart revenue={revenue} expense={expense} label={periodLabel} />
-        </SectionContainer>
+        <RevenueExpenseBarChart
+          revenue={revenue}
+          expense={expense}
+          categories={categoryBreakdown}
+          label={periodLabel}
+          valuesVisible={valuesVisible}
+        />
       </div>
 
-      <SectionContainer title="Indicadores de saude" description="Metricas de performance operacional.">
-        <HealthIndicators
-          averageProfitLast3={withPrivacyMask(formatCurrency(healthSnapshot.averageProfitLast3))}
-          revenueGrowth={withPrivacyMask(formatPercent(healthSnapshot.revenueGrowth))}
-          expenseGrowth={withPrivacyMask(formatPercent(healthSnapshot.expenseGrowth))}
-          trend={healthSnapshot.trend}
-          expenseGrowingFaster={
-            healthSnapshot.expenseGrowingFaster === null ? 'N/D' : healthSnapshot.expenseGrowingFaster ? 'Sim' : 'Não'
-          }
+      <SectionContainer title="ROI e acumulado" description="Retorno sobre o investimento.">
+        {businessSettingsFailed ? (
+          <p className={styles.roiFallback}>Não foi possível carregar as configurações empresariais no momento.</p>
+        ) : null}
+
+        <RoiSection
+          accumulatedProfit={withPrivacyMask(formatCurrency(accumulatedProfit))}
+          roi={withPrivacyMask(formatPercent(roi))}
+          investmentConfigured={investmentAmount !== null}
         />
       </SectionContainer>
 
-      <div className={styles.twoColumns}>
-        <SectionContainer title="ROI e acumulado" description="Base para estrategia de investimento.">
-          {businessSettingsFailed ? (
-            <p className={styles.roiFallback}>Não foi possível carregar as configurações empresariais no momento.</p>
-          ) : null}
-
-          <RoiSection
-            accumulatedProfit={withPrivacyMask(formatCurrency(accumulatedProfit))}
-            roi={withPrivacyMask(formatPercent(roi))}
-            investmentConfigured={investmentAmount !== null}
-          />
-        </SectionContainer>
-
-        <SectionContainer title="Tendência e direção" description="Leitura rápida de aceleração ou desaceleração.">
-          <TrendIndicators variation={variationPercent} trend={healthSnapshot.trend} valuesVisible={valuesVisible} />
-        </SectionContainer>
-      </div>
     </div>
   )
 }

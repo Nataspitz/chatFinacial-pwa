@@ -2,11 +2,9 @@
   border: 1px solid color-mix(in srgb, var(--card-border) 78%, transparent);
   border-radius: 18px;
   padding: var(--space-5);
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--brand-500) 7%, transparent) 0%, transparent 46%),
-    color-mix(in srgb, var(--card-bg) 92%, transparent);
-  backdrop-filter: blur(2px);
-  box-shadow: 0 4px 12px color-mix(in srgb, #000 8%, transparent);
+  min-width: 0;
+  background: var(--panel-surface);
+  box-shadow: var(--panel-shadow);
   display: grid;
   gap: var(--space-4);
   transition: box-shadow 180ms ease, border-color 180ms ease, transform 180ms ease;
@@ -14,7 +12,7 @@
 
 .section:hover {
   border-color: color-mix(in srgb, var(--brand-500) 24%, var(--card-border));
-  box-shadow: 0 10px 18px color-mix(in srgb, #000 10%, transparent);
+  box-shadow: var(--panel-shadow);
 }
 
 .header {
@@ -22,6 +20,14 @@
   gap: var(--space-2);
   padding-bottom: var(--space-3);
   border-bottom: 1px solid color-mix(in srgb, var(--border-color) 82%, transparent);
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
 }
 
 .title {

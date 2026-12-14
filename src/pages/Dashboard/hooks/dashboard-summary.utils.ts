@@ -1,5 +1,6 @@
+import { resolveTransactionCategory } from '../../../utils/transaction-categories'
 import type { FinancialMonthlySummary } from '../../../types/financial-summary.types'
-import type { NormalizedTransaction, PerformanceOverviewPoint, PeriodTotals, TimePoint } from '../types'
+import type { CategoryBreakdown, CategorySlice, DashboardViewMode, NormalizedTransaction, PerformanceOverviewPoint, PeriodTotals, TimePoint } from '../types'
 
 export const MONTH_NAMES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez']
 
@@ -8,7 +9,7 @@ export const formatCurrency = (value: number): string =>
 
 export const formatPercent = (value: number | null): string => {
   if (value === null) return 'N/D'
-  return `${value >= 0 ? '+' : ''}${value.toFixed(2)}%`
+  return new Intl.NumberFormat('pt-BR', { signDisplay: 'always', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value) + '%'
 }
 
 export const toMonthRef = (year: number, month: number): string => `${year}-${String(month).padStart(2, '0')}-01`
@@ -39,6 +40,68 @@ export const toIsoDate = (date: Date): string =>
 const isOpenFutureTransaction = (dateValue: string, isConfirmed: boolean, todayDate: string): boolean =>
   dateValue > todayDate && !isConfirmed
 
+const occursInReportMonth = (item: NormalizedTransaction, year: number, month: number, todayDate: string): boolean => {
+  if (item.type === 'saida' && item.isMonthlyCost && !item.isConfirmed) return false
+  let occurrenceDate = item.date.slice(0, 10)
+  let occurrenceConfirmed = item.isConfirmed
+
+  if (!(item.year === year && item.month === month)) {
+    if (item.type !== 'saida' || !item.isMonthlyCost) {
+      return false
+    }
+
+    const isAfterStartMonth = year > item.year || (year === item.year && month >= item.month)
+    if (!isAfterStartMonth) {
+      return false
+    }
+
+    const lastDayInTargetMonth = new Date(year, month, 0).getDate()
+    const adjustedDay = Math.min(item.day, lastDayInTargetMonth)
+    occurrenceDate = `${year}-${String(month).padStart(2, '0')}-${String(adjustedDay).padStart(2, '0')}`
+    occurrenceConfirmed = Boolean(item.isConfirmed) && occurrenceDate <= todayDate
+  }
+
+  if (item.isMonthlyCost && item.monthlyEndDate && occurrenceDate > item.monthlyEndDate) return false
+  if (isOpenFutureTransaction(occurrenceDate, occurrenceConfirmed, todayDate)) {
+    return false
+  }
+
+  return true
+}
+
+export const buildCategoryBreakdown = (
+  transactions: NormalizedTransaction[],
+  mode: DashboardViewMode,
+  year: number,
+  month: number,
+  today: string
+): CategoryBreakdown => {
+  const groups = { entrada: new Map<string, CategorySlice>(), saida: new Map<string, CategorySlice>() }
+  for (const item of transactions) {
+    const recurring = item.type === 'saida' && item.isMonthlyCost
+    const first = mode === 'monthly' ? month : recurring ? 1 : item.month
+    const last = mode === 'annual' && recurring ? 12 : first
+    let count = 0
+    for (let m = first; m <= last; m++) {
+      if (occursInReportMonth(item, year, m, today)) count++
+    }
+    if (!count) continue
+    const name = resolveTransactionCategory(item.category)
+    const key = name.toLocaleLowerCase('pt-BR')
+    const group = groups[item.type]
+    const slice = group.get(key) ?? { name, value: 0 }
+    slice.value += Math.round(item.amount * 100) * count
+    group.set(key, slice)
+  }
+
+  const sorted = (group: Map<string, CategorySlice>) => Array.from(group.values())
+    .filter(slice => slice.value > 0)
+    .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name, 'pt-BR'))
+    .map(({ name, value }) => ({ name, value: value / 100 }))
+
+  return { revenue: sorted(groups.entrada), expense: sorted(groups.saida) }
+}
+
 export const calculateReportMonthTotals = (
   transactions: NormalizedTransaction[],
   year: number,
@@ -46,31 +109,7 @@ export const calculateReportMonthTotals = (
   todayDate: string
 ): PeriodTotals => {
   return transactions.reduce<PeriodTotals>((totals, item) => {
-    if (item.type === 'saida' && item.isMonthlyCost && !item.isConfirmed) return totals
-    let occurrenceDate = item.date.slice(0, 10)
-    let occurrenceConfirmed = item.isConfirmed
-
-    if (!(item.year === year && item.month === month)) {
-      if (item.type !== 'saida' || !item.isMonthlyCost) {
-        return totals
-      }
-
-      const isAfterStartMonth = year > item.year || (year === item.year && month >= item.month)
-      if (!isAfterStartMonth) {
-        return totals
-      }
-
-      const lastDayInTargetMonth = new Date(year, month, 0).getDate()
-      const adjustedDay = Math.min(item.day, lastDayInTargetMonth)
-      occurrenceDate = `${year}-${String(month).padStart(2, '0')}-${String(adjustedDay).padStart(2, '0')}`
-      occurrenceConfirmed = Boolean(item.isConfirmed) && occurrenceDate <= todayDate
-    }
-
-    if (item.isMonthlyCost && item.monthlyEndDate && occurrenceDate > item.monthlyEndDate) return totals
-    if (isOpenFutureTransaction(occurrenceDate, occurrenceConfirmed, todayDate)) {
-      return totals
-    }
-
+    if (!occursInReportMonth(item, year, month, todayDate)) return totals
     if (item.type === 'entrada') {
       totals.revenue += item.amount
     } else {

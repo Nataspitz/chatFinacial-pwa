@@ -1,4 +1,13 @@
 .filters {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 6px 10px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg-secondary) 90%, transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-md);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -6,6 +15,7 @@
 }
 
 .activeFilterBadge {
+  margin-right: auto;
   min-height: 46px;
   border: 1px solid color-mix(in srgb, var(--brand-500) 32%, var(--border-color));
   border-radius: 14px;
@@ -36,6 +46,7 @@
 }
 
 .filterIconButton {
+  flex-shrink: 0;
   width: 46px;
   height: 46px;
   border: 1px solid var(--border-color);
@@ -156,15 +167,15 @@
   flex-wrap: wrap;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   .filters {
-    align-items: stretch;
-    flex-direction: column;
+    top: calc(37px + 2 * var(--space-3));
   }
+}
 
-  .activeFilterBadge {
-    width: 100%;
-    justify-content: space-between;
+@media (max-width: 640px) {
+  .activeFilterLabel {
+    display: none;
   }
 
   .fieldsGrid {

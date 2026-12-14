@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import { FiEye, FiEyeOff, FiRefreshCw } from 'react-icons/fi'
 import { PageIntro } from '../../components/molecules/PageIntro/PageIntro'
 import { PageTemplate } from '../../components/templates/PageTemplate/PageTemplate'
@@ -17,7 +18,7 @@ export const Dashboard = (): JSX.Element => {
       <PageTemplate className={styles.page}>
         <PageIntro
           title="Dashboard Executiva"
-          description="Acompanhamento de crescimento, margem, ROI e tendências financeiras."
+          description="Acompanhamento de crescimento, margem e ROI financeiras."
           className={styles.pageHeader}
         />
         <DashboardSkeleton />
@@ -29,7 +30,7 @@ export const Dashboard = (): JSX.Element => {
     <PageTemplate className={styles.page}>
       <PageIntro
         title="Dashboard Executiva"
-        description="Crescimento, margem, ROI, tendência e análise mensal/anual em uma única visão."
+        description="Saldo, movimentações e desempenho financeiro."
         className={styles.pageHeader}
         action={
           <div className={styles.headerActions}>
@@ -67,6 +68,17 @@ export const Dashboard = (): JSX.Element => {
         onYearChange={dashboard.setSelectedYear}
         onMonthChange={dashboard.setSelectedMonth}
         onModeChange={dashboard.setMode}
+        helpAction={
+          <button
+            type="button"
+            className={styles.helpButton}
+            onClick={dashboard.toggleHelpPanel}
+            aria-label="Abrir painel de ajuda da dashboard"
+            aria-expanded={dashboard.isHelpPanelOpen}
+          >
+            ?
+          </button>
+        }
       />
 
       {dashboard.error ? <p className={styles.error}>{dashboard.error}</p> : null}
@@ -86,12 +98,12 @@ export const Dashboard = (): JSX.Element => {
       {dashboard.shouldShowLoadedContent ? (
         <DashboardContent
           periodLabel={dashboard.periodLabel}
+          categoryBreakdown={dashboard.categoryBreakdown}
           revenue={dashboard.currentTotals.revenue}
           expense={dashboard.currentTotals.expense}
           executiveProfit={dashboard.executiveResultAmount}
           executiveMargin={dashboard.executiveMargin}
           variationAmount={dashboard.profitVariationAmount}
-          variationPercent={dashboard.profitVariation}
           performanceOverviewCurrentYearSeries={dashboard.performanceOverviewCurrentYearSeries}
           performanceOverviewTotalAnnualSeries={dashboard.performanceOverviewTotalAnnualSeries}
           performanceOverviewCurrentYear={dashboard.performanceOverviewCurrentYear}
@@ -108,15 +120,6 @@ export const Dashboard = (): JSX.Element => {
         />
       ) : null}
 
-      <button
-        type="button"
-        className={styles.helpFloatingButton}
-        onClick={dashboard.toggleHelpPanel}
-        aria-label="Abrir painel de ajuda da dashboard"
-        aria-expanded={dashboard.isHelpPanelOpen}
-      >
-        ?
-      </button>
       <HelpPanel open={dashboard.isHelpPanelOpen} onClose={dashboard.closeHelpPanel} />
     </PageTemplate>
   )

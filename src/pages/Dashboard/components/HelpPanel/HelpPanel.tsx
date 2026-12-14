@@ -1,3 +1,4 @@
+import type { JSX } from 'react'
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import styles from './HelpPanel.module.css'
 
@@ -16,19 +17,17 @@ interface DragState {
 const HELP_ITEMS = [
   ['Receita do período', 'Total de entradas no caixa no período selecionado.'],
   ['Despesa do período', 'Total de saídas no mesmo período.'],
-  ['Lucro líquido', 'Receita menos despesa.'],
-  ['Margem', 'Percentual de lucro sobre a receita.'],
+  ['Resultado final', 'No mês, entradas menos saídas. No ano, saldo em conta do resumo financeiro.'],
+  ['Margem', 'Entradas menos saídas, divididas pelas entradas.'],
   ['Variação vs período anterior', 'Diferença em reais do lucro atual em comparação ao período anterior.'],
-  ['Visão geral de desempenho', 'Mostra a curva do lucro líquido em linha para leitura de subida e descida.'],
-  ['Evolução do lucro', 'Tendência do lucro dos últimos 12 meses.'],
-  ['Receita vs despesa', 'Comparativo direto entre entradas e saídas do período.'],
-  ['Média de lucro (3 períodos)', 'Média do lucro recente para suavizar oscilações.'],
-  ['Crescimento da receita', 'Taxa de variação da receita em relação ao período anterior.'],
-  ['Crescimento da despesa', 'Taxa de variação da despesa em relação ao período anterior.'],
-  ['Tendência', 'Direção geral (subindo, descendo ou estável) com base nas médias móveis.'],
-  ['Despesa cresce mais rápido?', 'Indica se os custos estão aumentando acima da receita.'],
+  ['Evolução do saldo em conta', 'Confira o saldo por mês no ano atual ou por ano no período total. Este gráfico tem filtro próprio.'],
+  ['Evolução geral', 'Compare as receitas e despesas ao longo dos meses ou anos.'],
+  ['Receita vs despesa', 'Compare entradas e saídas ou selecione as receitas ou despesas para ver a participação de cada categoria.'],
+  ['Saldo em conta', 'Saldo inicial mais entradas e menos saídas confirmadas até a data exibida. A variação compara com o fechamento anterior. Aplicações externas não são consultadas.'],
+  ['Queima ou geração de caixa', 'Saídas menos entradas no último mês encerrado. Quando as entradas superam as saídas, mostramos o valor gerado.'],
+  ['Autonomia estimada', 'Saldo em conta dividido pela queima mensal. Se não houver queima, não há prazo estimado.'],
+  ['Crescimento das entradas', 'Variação das entradas confirmadas em relação ao mês ou ano anterior. Para períodos em andamento, comparamos até a data equivalente.'],
   ['ROI e acumulado', 'Retorno sobre investimento inicial e lucro total acumulado.'],
-  ['Tendência e direção', 'Leitura rápida se o negócio está acelerando ou desacelerando.']
 ] as const
 
 const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max)

@@ -1,11 +1,12 @@
+import type { JSX } from 'react'
 import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react'
 
 type GenericProps = Record<string, unknown> & {
   children?: ReactNode
 }
 
-let latestBarChartData: Array<Record<string, unknown>> = []
-let lines: GenericProps[] = []
+let latestAreaChartData: Array<Record<string, unknown>> = []
+let areas: GenericProps[] = []
 let tooltipPointIndex = 0
 
 const Wrap = ({ testId, children }: { testId: string; children?: ReactNode }): JSX.Element => (
@@ -14,18 +15,18 @@ const Wrap = ({ testId, children }: { testId: string; children?: ReactNode }): J
 
 export const __rechartsMock = {
   reset(): void {
-    latestBarChartData = []
-    lines = []
+    latestAreaChartData = []
+    areas = []
     tooltipPointIndex = 0
   },
   setTooltipPointIndex(index: number): void {
     tooltipPointIndex = index
   },
-  getLatestBarChartData(): Array<Record<string, unknown>> {
-    return latestBarChartData
+  getLatestAreaChartData(): Array<Record<string, unknown>> {
+    return latestAreaChartData
   },
-  getLines(): GenericProps[] {
-    return lines
+  getAreas(): GenericProps[] {
+    return areas
   }
 }
 
@@ -39,15 +40,14 @@ export const XAxis = (): JSX.Element => <Wrap testId="mock-xaxis" />
 
 export const YAxis = (): JSX.Element => <Wrap testId="mock-yaxis" />
 
-export const BarChart = ({ data, children }: GenericProps): JSX.Element => {
-  latestBarChartData = Array.isArray(data) ? (data as Array<Record<string, unknown>>) : []
-  return <Wrap testId="mock-barchart">{children}</Wrap>
+export const AreaChart = ({ data, children }: GenericProps): JSX.Element => {
+  latestAreaChartData = Array.isArray(data) ? (data as Array<Record<string, unknown>>) : []
+  return <svg data-testid="mock-areachart"><foreignObject>{children}</foreignObject></svg>
 }
 
-export const LineChart = ({ children }: GenericProps): JSX.Element => <Wrap testId="mock-linechart">{children}</Wrap>
-
 export const Tooltip = ({ content }: GenericProps): JSX.Element => {
-  const point = latestBarChartData[tooltipPointIndex]
+  const point = latestAreaChartData[tooltipPointIndex]
+  if (point && typeof content === 'function') return content({ active: true, payload: [{ payload: point }] })
   const renderedContent =
     point && isValidElement(content)
       ? cloneElement(content as ReactElement<Record<string, unknown>>, {
@@ -60,11 +60,8 @@ export const Tooltip = ({ content }: GenericProps): JSX.Element => {
   return <Wrap testId="mock-tooltip">{renderedContent}</Wrap>
 }
 
-export const Bar = (): JSX.Element => <Wrap testId="mock-bar" />
-
-export const Legend = (): JSX.Element => <Wrap testId="mock-legend" />
-
-export const Line = (props: GenericProps): JSX.Element => {
-  lines.push(props)
-  return <Wrap testId="mock-line" />
+export const ReferenceLine = () => null
+export const Area = (props: GenericProps): JSX.Element => {
+  areas.push(props)
+  return <Wrap testId="mock-area" />
 }

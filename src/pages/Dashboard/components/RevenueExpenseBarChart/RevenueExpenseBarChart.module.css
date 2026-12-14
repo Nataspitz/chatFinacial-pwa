@@ -7,16 +7,95 @@
   padding: var(--space-2);
 }
 
-.chartWrap :global(.recharts-layer.recharts-pie-labels text) {
-  fill: var(--text-secondary);
-  font-size: 11px;
-  font-weight: var(--font-weight-medium);
+.select {
+  max-width: 100%;
+  min-height: 38px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
 }
 
-.chartWrap :global(.recharts-sector) {
-  transition: filter 180ms ease;
+.plot {
+  position: relative;
+  isolation: isolate;
 }
 
-.chartWrap :global(.recharts-sector:hover) {
-  filter: brightness(1.04);
+.center {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.center strong {
+  color: var(--text-primary);
+  max-width: 110px;
+  overflow-wrap: anywhere;
+  text-align: center;
+  font-size: var(--text-sm);
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 14rem;
+  overflow-y: auto;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.list li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto auto;
+  gap: var(--space-2);
+  align-items: center;
+  padding: var(--space-2);
+  border-top: 1px solid var(--border-color);
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.name {
+  overflow-wrap: anywhere;
+}
+
+.percent, .notice, .empty {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.empty {
+  display: grid;
+  min-height: 240px;
+  place-items: center;
+}
+
+.chartWrap {
+  container-type: inline-size;
+}
+
+@container (max-width: 350px) {
+  .list li {
+    grid-template-columns: 10px 1fr auto;
+  }
+
+  .list strong {
+    grid-column: 2 / -1;
+  }
 }
