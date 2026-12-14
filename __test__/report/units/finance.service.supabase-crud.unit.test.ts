@@ -48,6 +48,20 @@ describe('financeService Supabase CRUD contract', () => {
     })
   })
 
+  it('reclassifica sem enviar outros campos de um período fechado', async () => {
+    const chain = createSupabaseChain({ data: { id: 'tx-1' }, error: null })
+    supabaseMock.from.mockReturnValue(chain)
+    const service = await loadService()
+    await service.updateClassification(transaction(), 'Internet', true)
+    expect(chain.update).toHaveBeenCalledWith({ category: 'Internet', is_monthly_cost: true })
+    expect(chain.eq).toHaveBeenCalledWith('user_id', 'user-1')
+    expect(chain.eq).toHaveBeenCalledWith('id', 'tx-1')
+    await service.updateClassification(transaction({ type: 'entrada' }), 'Venda', false)
+    expect(chain.update).toHaveBeenLastCalledWith({ category: 'Venda' })
+    await service.updateClassification(transaction({ isMonthlyCost: true }), 'Luz', false)
+    expect(chain.update).toHaveBeenLastCalledWith({ category: 'Luz', is_monthly_cost: false, monthly_end_date: null })
+  })
+
   it('getTransactions consulta apenas transacoes do usuario nao removidas e mapeia linhas', async () => {
     const chain = createThenableSupabaseChain({
       data: [

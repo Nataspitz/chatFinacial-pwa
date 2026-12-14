@@ -1,4 +1,4 @@
-﻿import { useState, type MouseEvent } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { FiChevronDown, FiChevronUp, FiMoreVertical } from 'react-icons/fi'
 import { Button, ButtonLoading } from '../../../components/ui'
 import type { Transaction } from '../../../types/transaction.types'
@@ -37,7 +37,6 @@ export const TransactionMobileItem = ({
 }: TransactionMobileItemProps): JSX.Element => {
   const [isExpanded, setIsExpanded] = useState(false)
   const isEditing = editingId === transaction.id && editingDraft !== null
-  const canShowActions = !actionContext.isActionLocked(transaction)
   const statusLabel = getTransactionStatusLabel(transaction)
   const hasZeroImpact = isRefundedOrCanceled(transaction)
 
@@ -243,16 +242,14 @@ export const TransactionMobileItem = ({
                 <span className={styles.mobileLabel}>Custo mensal</span>
                 <div className={`${styles.mobileValue} ${styles.mobileRowActions}`.trim()}>
                   <span>{transaction.type === 'saida' ? (transaction.isMonthlyCost ? 'Sim' : 'Não') : '-'}</span>
-                  {canShowActions ? (
-                    <button
-                      type="button"
-                      className={styles.rowMenuButton}
-                      aria-label="Abrir menu da transação"
-                      onClick={handleOpenMenu}
-                    >
-                      <FiMoreVertical />
-                    </button>
-                  ) : null}
+                  <button
+                    type="button"
+                    className={styles.rowMenuButton}
+                    aria-label="Abrir menu da transação"
+                    onClick={handleOpenMenu}
+                  >
+                    <FiMoreVertical />
+                  </button>
                 </div>
               </div>
             </div>

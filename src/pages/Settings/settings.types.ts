@@ -1,4 +1,4 @@
-export type SettingsSection = 'transactions' | 'appearance' | 'account'
+export type SettingsSection = 'transactions' | 'appearance' | 'audit' | 'account'
 
 export interface AccountSettingsDraft {
   fullName: string

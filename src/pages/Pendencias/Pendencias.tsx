@@ -1,3 +1,4 @@
+import { useAuditPreference } from '../../contexts/AuditContext'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { FiAlertCircle, FiCalendar, FiCheckCircle, FiFileText, FiShield, FiTrendingDown, FiTrendingUp } from 'react-icons/fi'
@@ -93,6 +94,7 @@ const getErrorMessage = (error: unknown, fallback: string): string => {
 }
 
 export const Pendencias = (): JSX.Element => {
+  const { enabled } = useAuditPreference()
   const [notifications, setNotifications] = useState<FinancialNotification[]>([])
   const [filter, setFilter] = useState<NotificationFilter>('all')
   const [isLoading, setIsLoading] = useState(true)
@@ -104,7 +106,7 @@ export const Pendencias = (): JSX.Element => {
     setIsLoading(true)
     setError('')
     try {
-      const data = await financialNotificationsService.getFinancialNotifications()
+      const data = await financialNotificationsService.getFinancialNotifications(enabled)
       setNotifications(data)
     } catch {
       setError('Não foi possível carregar as notificações.')
@@ -177,7 +179,7 @@ export const Pendencias = (): JSX.Element => {
       </section>
 
       <div className={styles.filters} aria-label="Filtros de notificações">
-        {FILTERS.map((item) => (
+        {FILTERS.filter(item => enabled || item.value !== 'audit').map((item) => (
           <button
             key={item.value}
             type="button"

@@ -1,3 +1,4 @@
+import { useAuditPreference } from '../../../contexts/AuditContext'
 import { useState } from 'react'
 import { isFinancialPeriodLocked } from '../../../services/financial-audit-lock'
 import { cashPlanningMovementsService } from '../../../services/cash-planning-movements.service'
@@ -71,7 +72,10 @@ export const useReportTransactionActions = ({
     setToastMessage(message)
   }
 
-  const isActionLocked = (transaction: Transaction): boolean => isFinancialPeriodLocked(transaction.date)
+  const { enabled } = useAuditPreference()
+  const isActionLocked = (transaction: Transaction): boolean => enabled && (
+    transaction.date.slice(0, 7) < getTodayDate().slice(0, 7) || isFinancialPeriodLocked(transaction.date)
+  )
 
   const handleDelete = async (transaction: Transaction): Promise<void> => {
     setDeleteCandidate(transaction)
@@ -342,6 +346,7 @@ export const useReportTransactionActions = ({
         category: normalizeCategoryValue(editingDraft.category),
         description: editingDraft.description.trim(),
         isConfirmed: Boolean(editingDraft.isConfirmed),
+        monthlyEndDate: editingDraft.isMonthlyCost ? editingDraft.monthlyEndDate : null,
         isMonthlyCost: editingDraft.type === 'saida' ? editingDraft.isMonthlyCost : false,
         paymentMethod: editingDraft.paymentMethod,
         installmentCount: editingDraft.paymentMethod === 'credito' ? editingDraft.installmentCount : 1,

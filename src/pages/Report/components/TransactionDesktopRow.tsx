@@ -36,7 +36,7 @@ export const TransactionDesktopRow = ({
   transaction
 }: TransactionDesktopRowProps): JSX.Element => {
   const isEditing = editingId === transaction.id && editingDraft !== null
-  const canShowActions = !isEditing && !actionContext.isActionLocked(transaction)
+  const canShowActions = !isEditing
   const statusLabel = getTransactionStatusLabel(transaction)
   const hasZeroImpact = isRefundedOrCanceled(transaction)
 

@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { FiCheckCircle, FiCopy, FiEdit2, FiLayers, FiRefreshCw, FiTrash2 } from 'react-icons/fi'
 import type { TransactionContextMenuCoordinates } from './transactions-table.types'
@@ -91,9 +91,9 @@ export const TransactionContextMenu = ({
         style={{ left: safeCoordinates.x, top: safeCoordinates.y }}
         onContextMenu={(event) => event.preventDefault()}
       >
-        <button type="button" role="menuitem" className={styles.contextMenuItem} disabled={isLocked} title={isLocked ? 'Período auditado bloqueado' : undefined} onClick={onEdit}>
+        <button type="button" role="menuitem" className={styles.contextMenuItem} onClick={onEdit}>
           <FiEdit2 aria-hidden />
-          <span>Editar</span>
+          <span>{isLocked ? 'Editar classificação' : 'Editar'}</span>
         </button>
 
         <button type="button" role="menuitem" className={styles.contextMenuItem} onClick={onDuplicate}>

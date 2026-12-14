@@ -74,6 +74,10 @@ const routes: RouteObject[] = [
             element: <Navigate to="/report" replace />
           },
           {
+            path: '/settings/auditoria',
+            element: <Settings key="audit" initialSection="audit" />
+          },
+          {
             path: '/settings',
             element: <Settings />
           }

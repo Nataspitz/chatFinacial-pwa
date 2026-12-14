@@ -1,3 +1,4 @@
+import { useAuditPreference } from '../../../contexts/AuditContext'
 import { useEffect, useState } from 'react'
 import { financeService, type CategoryItem } from '../../../services/finance.service'
 import { financialAuditService } from '../../../services/financial-audit.service'
@@ -15,6 +16,7 @@ import type { Transaction, TransactionType } from '../../../types/transaction.ty
 import { ensureGeneralCategoryOption } from '../../../utils/transaction-categories'
 
 export const useReportData = () => {
+  const { enabled } = useAuditPreference()
   const [transactions, setTransactions] = useState<Transaction[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState('')
@@ -33,8 +35,6 @@ export const useReportData = () => {
       setError('')
     } catch {
       setError('Não foi possível carregar as transações.')
-    } finally {
-      setIsLoading(false)
     }
   }
 
@@ -72,16 +72,12 @@ export const useReportData = () => {
     }
   }
 
-  const loadAuditLocks = async (): Promise<void> => {
-    try {
-      const periods = await financialAuditService.getConfirmedLockedPeriods()
-      setFinancialAuditLockedPeriods(periods)
-    } catch {
-      setFinancialAuditLockedPeriods([])
-    }
-  }
-
   useEffect(() => {
+    let active = true
+    const loadAuditLocks = async () => {
+      const periods = enabled ? await financialAuditService.getConfirmedLockedPeriods().catch(() => []) : []
+      if (active) setFinancialAuditLockedPeriods(periods)
+    }
     void (async () => {
       await Promise.allSettled([
         loadTransactions(),
@@ -92,7 +88,8 @@ export const useReportData = () => {
       ])
       setIsLoading(false)
     })()
-  }, [])
+    return () => { active = false }
+  }, [enabled])
 
   useEffect(() => {
     if (!toastMessage) return
@@ -117,7 +114,6 @@ export const useReportData = () => {
     setToastMessage,
     loadTransactions,
     loadCategories,
-    loadCashPlanningOptions,
-    loadAuditLocks
+    loadCashPlanningOptions
   }
 }

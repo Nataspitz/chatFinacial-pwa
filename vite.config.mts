@@ -14,6 +14,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       includeAssets: [
+        'audit-dog.gif',
+        'audit-dog.png',
         'favicon.ico',
         'favicon.svg',
         'icons/app-icon.svg',

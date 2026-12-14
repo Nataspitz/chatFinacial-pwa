@@ -1,3 +1,5 @@
+import { useAuditPreference } from '../../contexts/AuditContext'
+import { FiLock } from 'react-icons/fi'
 import { NavLink } from 'react-router-dom'
 import {
   FiAlertCircle,
@@ -19,12 +21,15 @@ interface NavigationItem {
   Icon: IconType
 }
 
+const AuditIcon = (props: Parameters<IconType>[0]) =>
+  useAuditPreference().enabled ? <FiShield {...props} /> : <FiLock {...props} />
+
 const primaryLinks: NavigationItem[] = [
   { to: '/dashboard', label: 'Dashboard', Icon: FiGrid },
   { to: '/report', label: 'Relatório', Icon: FiBarChart2 },
   { to: '/goals', label: 'Planejamento', Icon: FiCreditCard },
   { to: '/notificacoes', label: 'Notificações', Icon: FiAlertCircle },
-  { to: '/auditoria', label: 'Auditoria', Icon: FiShield },
+  { to: '/auditoria', label: 'Auditoria', Icon: AuditIcon },
   { to: '/chat', label: 'Chat', Icon: FiMessageCircle }
 ]
 
@@ -46,7 +51,7 @@ interface SidebarBrandProps {
 const SidebarBrand = ({ greetingLabel }: SidebarBrandProps): JSX.Element => (
   <header className={styles.brand}>
     <NavLink to="/chat" className={styles.brandIcon} aria-label="Abrir chat">
-      CF
+      <img src="/icons/app-icon.svg" width="40" height="40" alt="" />
     </NavLink>
     <div>
       <strong className={styles.brandTitle}>ChatFinacial</strong>

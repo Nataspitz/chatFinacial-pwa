@@ -1,0 +1,6 @@
+Dog (U+1F415) — Google Noto Emoji
+https://googlefonts.github.io/noto-emoji-files/
+audit-dog.gif — https://fonts.gstatic.com/s/e/notoemoji/latest/1f415/512.gif
+audit-dog.png — https://fonts.gstatic.com/s/e/notoemoji/latest/1f415/512.png
+Unmodified artwork by Google, licensed under CC BY 4.0.
+https://creativecommons.org/licenses/by/4.0/

@@ -825,6 +825,19 @@ export const financeService = {
     await insertTransactionsWithFallback(payload)
   },
 
+  updateClassification: async (transaction: Transaction, category: string, monthly: boolean): Promise<void> => {
+    const userId = await getUserId()
+    if (!category.trim()) throw new Error('Informe uma categoria.')
+    const patch: { category: string; is_monthly_cost?: boolean; monthly_end_date?: null } = { category: category.trim() }
+    if (transaction.type === 'saida' && !transaction.isInstallment && monthly !== Boolean(transaction.isMonthlyCost)) {
+      patch.is_monthly_cost = monthly
+      if (!monthly) patch.monthly_end_date = null
+    }
+    const { error } = await supabase.from('transactions').update(patch)
+      .eq('id', transaction.id).eq('user_id', userId).is('deleted_at', null).select('id').single()
+    if (error) throw error
+  },
+
   updateTransaction: async (transaction: Transaction): Promise<void> => {
     const userId = await getUserId()
 

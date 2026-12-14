@@ -1,3 +1,6 @@
+import { useAuditPreference } from '../../../contexts/AuditContext'
+import type { Transaction } from '../../../types/transaction.types'
+import { ClassificationModal } from './ClassificationModal'
 import { useMemo, useState } from 'react'
 import { LoadingState } from '../../../components/organisms/LoadingState/LoadingState'
 import { PageTemplate } from '../../../components/templates/PageTemplate/PageTemplate'
@@ -35,7 +38,9 @@ export const ReportPage = (): JSX.Element => {
   const { user } = useAuth()
   const [isMobileActionsDrawerOpen, setIsMobileActionsDrawerOpen] = useState(false)
   const [layoutMode, setLayoutMode] = useState<ReportLayoutMode>(() => getStoredReportLayout())
-  const auditLockCutoffDate = getFinancialAuditLockCutoffDate()
+  const { enabled } = useAuditPreference()
+  const [classification, setClassification] = useState<Transaction | null>(null)
+  const auditLockCutoffDate = enabled ? getFinancialAuditLockCutoffDate() : ''
   const {
     transactions,
     setTransactions,
@@ -101,6 +106,11 @@ export const ReportPage = (): JSX.Element => {
     storeReportLayout(value)
   }
 
+  const startEdit = (transaction: Transaction) => {
+    if (transactionActions.isActionLocked(transaction)) setClassification(transaction)
+    else transactionActions.handleEditStart(transaction)
+  }
+
   const handleOpenCreateTransaction = (): void => {
     create.setCreateFeedback('')
     categories.setNewCategoryName('')
@@ -141,6 +151,17 @@ export const ReportPage = (): JSX.Element => {
 
   return (
     <PageTemplate className={styles.page}>
+      {classification && (
+        <ClassificationModal transaction={classification}
+          categories={categoryOptions[classification.type].map(item => item.name)}
+          onClose={() => setClassification(null)}
+          onSaved={() => {
+            setClassification(null)
+            setToastMessage('Classificação atualizada.')
+            void loadTransactions()
+            window.dispatchEvent(new Event('financial-data-updated'))
+          }} />
+      )}
       <PageHeader
         onCreate={handleOpenCreateTransaction}
         onManageCategories={handleOpenCategories}
@@ -212,7 +233,7 @@ export const ReportPage = (): JSX.Element => {
             void transactionActions.handleAllocationStart(transaction)
           }}
           onRefundStart={transactionActions.handleRefundStart}
-          onEditStart={transactionActions.handleEditStart}
+          onEditStart={startEdit}
           onEditCancel={transactionActions.handleEditCancel}
           onEditChange={transactionActions.handleEditChange}
           onEditSave={transactionActions.handleEditSave}
@@ -241,7 +262,7 @@ export const ReportPage = (): JSX.Element => {
             void transactionActions.handleAllocationStart(transaction)
           }}
           onRefundStart={transactionActions.handleRefundStart}
-          onEditStart={transactionActions.handleEditStart}
+          onEditStart={startEdit}
           onEditCancel={transactionActions.handleEditCancel}
           onEditChange={transactionActions.handleEditChange}
           onEditSave={transactionActions.handleEditSave}

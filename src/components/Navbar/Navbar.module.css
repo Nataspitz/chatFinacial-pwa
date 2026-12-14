@@ -1,4 +1,7 @@
 .sidebar {
+  --sidebar-glow: #356dff63;
+  --sidebar-halo: #19bce239;
+  --sidebar-edge: #584aff42;
   width: 260px;
   position: fixed;
   inset: 0 auto 0 0;
@@ -7,10 +10,20 @@
   gap: var(--space-8);
   padding: 30px 24px;
   border-right: 1px solid color-mix(in srgb, var(--border-color) 78%, #64748b);
-  background: radial-gradient(ellipse at 0 0, #24438b55, transparent 48%), linear-gradient(160deg,#0d162f,#080e20);
-  box-shadow: inset -1px 0 #c6dcff0a, 8px 0 32px #01071c10;
+  background:
+    radial-gradient(ellipse 200px 220px at -5% 106%, var(--sidebar-halo), transparent),
+    radial-gradient(ellipse 330px 420px at 28% calc(100% + 85px), var(--sidebar-glow), transparent),
+    radial-gradient(ellipse 250px 310px at 112% 98%, var(--sidebar-edge), transparent),
+    linear-gradient(180deg, #0b1226, #090f22 58%, #0b1331);
+  box-shadow: inset -1px 0 #a6cfff1c, 8px 0 32px #01071c10;
   overflow-y: auto;
   z-index: 10;
+}
+
+[data-theme='light'] .sidebar {
+  --sidebar-glow: #356dff78;
+  --sidebar-halo: #19bce242;
+  --sidebar-edge: #584aff55;
 }
 
 .brand {
@@ -27,10 +40,7 @@
   border-radius: 9px;
   display: grid;
   place-items: center;
-  font-weight: var(--font-weight-bold);
-  color: white;
-  background: linear-gradient(135deg, #19c4de, #3865e9 60%, #7857f2);
-  box-shadow: inset 0 1px 2px #fff7, 0 5px 18px #2665ff47;
+  overflow: hidden;
   text-decoration: none;
 }
 
@@ -81,9 +91,16 @@
   color: #c6ccd8;
 }
 
-.link:hover {
-  background: color-mix(in srgb, #252b36 80%, transparent);
+.link:hover:not(.active), .actionButton:hover {
+  background: #7caaff1c;
+  color: #fff;
   transform: translateY(-1px);
+}
+
+.sidebar .link.active {
+  border-color: #83c5ff52;
+  background: linear-gradient(105deg, #16b6da42, #415df03d 70%, #678aff1f);
+  box-shadow: inset 3px 0 #65eaff, inset 0 1px #ffffff12, 0 0 22px #2d73ff26;
 }
 
 .active {
@@ -123,10 +140,6 @@
 .actionButton svg {
   width: 18px;
   height: 18px;
-}
-
-.actionButton:hover {
-  background: color-mix(in srgb, #252b36 80%, transparent);
 }
 
 .mobileTopBar {

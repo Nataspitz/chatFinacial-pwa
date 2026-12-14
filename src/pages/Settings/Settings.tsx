@@ -1,3 +1,4 @@
+import { AuditSettingsPanel } from './components/AuditSettingsPanel'
 import { useEffect, useMemo, useState } from 'react'
 import { PageTemplate } from '../../components/templates/PageTemplate/PageTemplate'
 import { useAuth } from '../../contexts/AuthContext'
@@ -15,9 +16,9 @@ import type { SettingsSection } from './settings.types'
 import { getStoredReportLayout, storeReportLayout, type ReportLayoutMode } from '../Report/report-layout-preference'
 import styles from './Settings.module.css'
 
-export const Settings = (): JSX.Element => {
+export const Settings = ({ initialSection = 'transactions' }: { initialSection?: SettingsSection }): JSX.Element => {
   const { user, signOut } = useAuth()
-  const [activeSection, setActiveSection] = useState<SettingsSection>('transactions')
+  const [activeSection, setActiveSection] = useState<SettingsSection>(initialSection)
   const [theme, setTheme] = useState<'light' | 'dark'>(() => (
     document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'
   ))
@@ -48,12 +49,14 @@ export const Settings = (): JSX.Element => {
   const sectionTitle = useMemo(() => {
     if (activeSection === 'transactions') return 'Configurações de transações'
     if (activeSection === 'appearance') return 'Configurações de aparência'
+    if (activeSection === 'audit') return 'Auditoria financeira'
     return 'Configurações da conta'
   }, [activeSection])
 
   const sectionDescription = useMemo(() => {
     if (activeSection === 'transactions') return 'Gerencie backup e restauração dos seus dados financeiros.'
     if (activeSection === 'appearance') return 'Escolha o tema visual do aplicativo.'
+    if (activeSection === 'audit') return 'Controle os bloqueios de períodos e os lembretes de auditoria.'
     return 'Atualize dados da conta e preferências de perfil.'
   }, [activeSection])
 
@@ -111,6 +114,7 @@ export const Settings = (): JSX.Element => {
             />
           ) : null}
 
+          {activeSection === 'audit' && <AuditSettingsPanel />}
           {activeSection === 'account' ? (
             <AccountSettingsPanel
               userLabel={userLabel}

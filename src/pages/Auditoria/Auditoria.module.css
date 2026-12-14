@@ -342,3 +342,84 @@
   border: 1px solid var(--card-border);
   border-radius: 18px;
 }
+
+.paused {
+  min-height: 76svh;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  padding: clamp(20px, 5vw, 56px) 12px;
+  box-sizing: border-box;
+  background: radial-gradient(ellipse closest-side at 50% 38%, color-mix(in srgb, var(--brand-500) 9%, transparent), transparent);
+}
+
+.illustration {
+  position: relative;
+  width: clamp(168px, 32svh, 236px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #cfe4ff, #e8f5ff);
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--brand-400) 9%, transparent);
+  margin-bottom: 16px;
+}
+
+.illustration picture { width: 74%; z-index: 1; }
+.illustration img { display: block; width: 100%; height: auto; }
+.illustration::before {
+  content: '';
+  position: absolute;
+  width: 62%;
+  height: 8%;
+  bottom: 13%;
+  background: #304f8124;
+  border-radius: 50%;
+}
+.illustration::after {
+  content: '✦';
+  position: absolute;
+  top: 5%;
+  left: -5%;
+  font-size: 1.7rem;
+  color: #f9b54c;
+  text-shadow: 7.6em 1.8em var(--brand-400), -.4em 4.3em var(--brand-300);
+}
+.illustration span {
+  position: absolute;
+  right: 1%;
+  bottom: 3%;
+  display: grid;
+  place-items: center;
+  width: 25%;
+  aspect-ratio: 1;
+  border: 4px solid var(--card-bg);
+  border-radius: 50%;
+  color: white;
+  background: var(--brand-600);
+  box-shadow: 0 6px 16px #15337133;
+  z-index: 2;
+  font-size: 1.35rem;
+}
+.paused h1 {
+  margin: 0;
+  font-size: clamp(1.55rem, 3.6vw, 2.1rem);
+  line-height: 1.16;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.paused p {
+  max-width: 46ch;
+  margin: 0;
+  text-wrap: pretty;
+  line-height: 1.55;
+}
+.paused p:not([role]) { color: var(--text-secondary); }
+.paused .resume {
+  margin-top: 8px;
+  min-height: 48px;
+  padding-inline: 26px;
+  border-radius: 14px;
+  font-size: 1rem;
+}
+.resume span { display: inline-flex; align-items: center; gap: 10px; }

@@ -183,10 +183,10 @@ const sortNotifications = (notifications: FinancialNotification[]): FinancialNot
   })
 
 export const financialNotificationsService = {
-  getFinancialNotifications: async (): Promise<FinancialNotification[]> => {
+  getFinancialNotifications: async (auditEnabled = true): Promise<FinancialNotification[]> => {
     const [transactionsResult, auditsResult] = await Promise.allSettled([
       financeService.getTransactions(),
-      financialAuditService.getHistory()
+      auditEnabled ? financialAuditService.getHistory() : Promise.resolve([])
     ])
 
     const transactions = transactionsResult.status === 'fulfilled'

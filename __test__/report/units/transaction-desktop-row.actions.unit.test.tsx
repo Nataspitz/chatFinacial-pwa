@@ -59,10 +59,10 @@ const renderRow = (isLocked: boolean): void => {
 }
 
 describe('TransactionDesktopRow actions', () => {
-  it('esconde o menu de ações quando a transação está bloqueada na UI', () => {
+  it('permite abrir o menu para reclassificar uma transação bloqueada', () => {
     renderRow(true)
 
-    expect(screen.queryByLabelText('Abrir menu da transação')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Abrir menu da transação')).toBeInTheDocument()
   })
 
   it('mostra o menu de ações quando a transação está liberada na UI', () => {

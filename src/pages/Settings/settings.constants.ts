@@ -4,6 +4,7 @@ import type { AccountSettingsDraft, SettingsSection } from './settings.types'
 export const settingsSections: Array<{ id: SettingsSection; label: string }> = [
   { id: 'transactions', label: 'Transações' },
   { id: 'appearance', label: 'Aparência' },
+  { id: 'audit', label: 'Auditoria' },
   { id: 'account', label: 'Conta' }
 ]
 

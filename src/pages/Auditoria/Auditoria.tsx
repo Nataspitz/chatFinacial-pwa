@@ -1,4 +1,7 @@
-import { FiExternalLink } from 'react-icons/fi'
+import { useState } from 'react'
+import { ButtonLoading } from '../../components/ui'
+import { useAuditPreference } from '../../contexts/AuditContext'
+import { FiExternalLink, FiPause, FiPlay } from 'react-icons/fi'
 import { PageIntro } from '../../components/molecules/PageIntro/PageIntro'
 import { PageTemplate } from '../../components/templates/PageTemplate/PageTemplate'
 import { AUDITOR_AGENT_URL } from './auditoria.utils'
@@ -8,6 +11,39 @@ import styles from './Auditoria.module.css'
 import { useAuditoriaData } from './hooks/useAuditoriaData'
 
 export const Auditoria = (): JSX.Element => {
+  const { enabled } = useAuditPreference()
+  return enabled ? <ActiveAudit /> : <PausedAudit />
+}
+
+const PausedAudit = () => {
+  const { change, saving } = useAuditPreference()
+  const [failed, setFailed] = useState(false)
+
+  const resume = async () => {
+    setFailed(false)
+    if (!await change(true)) setFailed(true)
+  }
+
+  return (
+    <PageTemplate width="narrow" className={styles.paused}>
+      <div className={styles.illustration} aria-hidden="true">
+        <picture>
+          <source media="(prefers-reduced-motion: reduce)" srcSet="/audit-dog.png" />
+          <img src="/audit-dog.gif" width="180" height="180" alt="" />
+        </picture>
+        <span><FiPause fill="currentColor" /></span>
+      </div>
+      <h1>Ops, suas auditorias estão pausadas!</h1>
+      <p>Seu histórico e seus certificados estão guardados. Ao reativar, os lembretes voltam e os períodos fechados ficam protegidos novamente.</p>
+      <ButtonLoading type="button" loading={saving} onClick={resume} className={styles.resume}>
+        <FiPlay aria-hidden="true" fill="currentColor" /> Reativar auditorias
+      </ButtonLoading>
+      {failed && <p role="alert" className={styles.errorMessage}>Não foi possível reativar as auditorias. Tente novamente.</p>}
+    </PageTemplate>
+  )
+}
+
+const ActiveAudit = (): JSX.Element => {
   const {
     activeMonth,
     mandatoryMonth,
