@@ -1,3 +1,4 @@
+import { reportRowKey } from '../../../utils/report-period'
 import type { Transaction } from '../../../types/transaction.types'
 import { TransactionDesktopRow } from './TransactionDesktopRow'
 import type { EditField, OpenTransactionContextMenu, TransactionActionContext } from './transactions-table.types'
@@ -56,7 +57,7 @@ export const TransactionsDesktopTable = ({
         <tbody>
           {transactions.map((transaction) => (
             <TransactionDesktopRow
-              key={transaction.id}
+              key={reportRowKey(transaction)}
               transaction={transaction}
               actionContext={actionContext}
               categoryOptions={categoryOptions}

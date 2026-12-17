@@ -50,3 +50,12 @@ it('usa a mesma média nos três indicadores e permite digitar reais e centavos'
   await user.type(field, '1234,567')
   expect(field).toHaveValue('1.234,56')
 })
+
+it('troca o divisor entre ano inteiro e meses com operação', () => {
+  render(<RoiSection data={{ year: 2026, months: 12, activeMonths: 2, totals: { revenue: 120, expense: 0, profit: 120 } }} visible />)
+  fireEvent.click(screen.getByText('Médias'))
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'active' } })
+  expect(screen.getAllByText('R$ 60,00')).toHaveLength(2)
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'year' } })
+  expect(screen.getAllByText('R$ 10,00')).toHaveLength(2)
+})

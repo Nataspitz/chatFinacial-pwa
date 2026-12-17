@@ -13,19 +13,23 @@ export const CashPlanningAlerts = ({ alerts }: CashPlanningAlertsProps): JSX.Ele
 
   return (
     <section className={styles.alertSection} aria-label="Atenções do planejamento">
-      <header className={styles.sectionTitleBlock}>
-        <h2>Atenções do planejamento</h2>
-        <p>Pontos que podem deixar o caixa menos confiável.</p>
-      </header>
-
-      <div className={styles.alertGrid}>
-        {alerts.map((alert) => (
-          <article key={alert.message} className={`${styles.alertCard} ${styles[`alert${alert.type}`]}`}>
-            {alert.type === 'info' ? <FiInfo aria-hidden /> : <FiAlertTriangle aria-hidden />}
-            <span>{alert.message}</span>
-          </article>
-        ))}
-      </div>
+      {[false, true].map(system => {
+        const group = alerts.filter(alert => Boolean(alert.system) === system)
+        if (!group.length) return null
+        return <div key={String(system)}>
+          <header className={styles.sectionTitleBlock}>
+            <h2>{system ? 'Informações do sistema' : 'Metas que precisam de atenção'}</h2>
+          </header>
+          <div className={styles.alertGrid}>
+            {group.map(alert => (
+              <article key={alert.message} className={`${styles.alertCard} ${styles[`alert${alert.type}`]}`}>
+                {alert.type === 'info' ? <FiInfo aria-hidden /> : <FiAlertTriangle aria-hidden />}
+                <span>{alert.message}</span>
+              </article>
+            ))}
+          </div>
+        </div>
+      })}
     </section>
   )
 }

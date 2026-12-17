@@ -86,7 +86,7 @@ export const ReportPage = (): JSX.Element => {
   })
 
   const filters = useReportFilters(transactions)
-  const reportExport = useReportExport(transactions, (user?.user_metadata ?? {}) as Record<string, unknown>)
+  const reportExport = useReportExport(transactions, (user?.user_metadata ?? {}) as Record<string, unknown>, filters.byConfirmation)
   const entries = useMemo(() => filters.mainTransactions.filter((item) => item.type === 'entrada'), [filters.mainTransactions])
   const outcomes = useMemo(() => filters.mainTransactions.filter((item) => item.type === 'saida'), [filters.mainTransactions])
   const futureEntries = useMemo(() => filters.futureTransactions.filter((item) => item.type === 'entrada'), [filters.futureTransactions])
@@ -142,8 +142,10 @@ export const ReportPage = (): JSX.Element => {
     reportExport.setExportFeedback('')
     reportExport.setExportForm((prev) => ({
       ...prev,
-      year: reportExport.exportYearOptions[0] ?? prev.year,
-      day: reportExport.exportDayOptions[0] ?? prev.day
+      year: filters.selectedYear === 'all' ? prev.year : filters.selectedYear,
+      periodType: filters.selectedMonth === 'all' ? 'year' : filters.selectedDay === 'all' ? 'month' : 'day',
+      month: filters.selectedMonth === 'all' ? prev.month : filters.selectedMonth,
+      day: filters.selectedDay === 'all' ? prev.day : filters.selectedDay
     }))
     reportExport.setIsExportModalOpen(true)
     setIsMobileActionsDrawerOpen(false)
@@ -198,6 +200,14 @@ export const ReportPage = (): JSX.Element => {
         onClearFilters={filters.handleClearListFilter}
       />
 
+      <label className={styles.dateBasis}>
+        <strong>{filters.periodLabel}</strong>
+        <select aria-label="Filtrar período por" value={filters.byConfirmation ? 'confirmed' : 'scheduled'}
+          onChange={event => filters.setByConfirmation(event.target.value === 'confirmed')}>
+          <option value="scheduled">Data do lançamento / previsão</option>
+          <option value="confirmed">Data de confirmação</option>
+        </select>
+      </label>
       <ReportViewSwitcher value={layoutMode} onChange={handleLayoutModeChange} />
 
       {isLoading && <LoadingState label="Carregando transações..." />}
@@ -243,6 +253,8 @@ export const ReportPage = (): JSX.Element => {
 
       {!isLoading && layoutMode === 'agenda' ? (
         <ReportAgendaView
+          key={filters.periodLabel + filters.byConfirmation}
+          byConfirmation={filters.byConfirmation}
           transactions={timelineTransactions}
           categoryOptions={{
             entrada: categoryOptions.entrada.map((item) => item.name),
@@ -340,6 +352,8 @@ export const ReportPage = (): JSX.Element => {
         form={reportExport.exportForm}
         yearOptions={reportExport.exportYearOptions}
         dayOptions={reportExport.exportDayOptions}
+        byConfirmation={filters.byConfirmation}
+        forecastCount={reportExport.forecasts.length}
         totalEntries={reportExport.exportTotalEntries}
         totalOutcomes={reportExport.exportTotalOutcomes}
         resultBalance={reportExport.exportResultBalance}

@@ -1,16 +1,17 @@
 import { useMemo, useState } from 'react'
 import type { Transaction } from '../../../types/transaction.types'
 import { isRefundedOrCanceled } from '../../../utils/transaction-reports'
-import { buildMonthlyCostForPeriod } from '../components/report-page.monthly-cost'
-import { getCurrentMonth, getCurrentYear, getTodayDate, normalizeTransactionDate } from '../components/report-page.date-utils'
-import { formatCurrency, isTransactionInFuture, sortTransactionsByDateAsc } from '../components/report-page.utils'
+import { confirmationDay, reportOccurrences } from '../../../utils/report-period'
+import { getCurrentMonth, getCurrentYear, getLastDayOfMonth, normalizeTransactionDate } from '../components/report-page.date-utils'
+import { formatCurrency, sortTransactionsByDateAsc } from '../components/report-page.utils'
 import {
   initialCombinedFilterDraftState,
   initialListFilterState
 } from '../components/report-page.forms'
-import type { CombinedFilterDraftState, ListFilterState } from '../components/report-page.types'
+import { MONTH_LABELS, type CombinedFilterDraftState, type ListFilterState } from '../components/report-page.types'
 
 export const useReportFilters = (transactions: Transaction[]) => {
+  const [byConfirmation, setByConfirmation] = useState(false)
   const [selectedYear, setSelectedYear] = useState(getCurrentYear)
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth)
   const [selectedDay, setSelectedDay] = useState('all')
@@ -21,7 +22,7 @@ export const useReportFilters = (transactions: Transaction[]) => {
 
   const yearOptions = useMemo(() => {
     const years = transactions
-      .map((item) => normalizeTransactionDate(item.date))
+      .flatMap(item => [normalizeTransactionDate(item.date), confirmationDay(item) || null])
       .filter((value): value is string => Boolean(value))
       .map((value) => value.slice(0, 4))
     const uniqueYears = Array.from(new Set(years)).sort((a, b) => Number(b) - Number(a))
@@ -29,29 +30,25 @@ export const useReportFilters = (transactions: Transaction[]) => {
     return ['all', ...Array.from(new Set([currentYear, ...uniqueYears])).sort((a, b) => Number(b) - Number(a))]
   }, [transactions])
 
-  const filteredTransactions = useMemo(
-    () =>
-      transactions.flatMap((item) => {
-        const normalizedDate = normalizeTransactionDate(item.date)
-        if (!normalizedDate) return []
-
-        const [year, month, day] = normalizedDate.split('-')
-        const matchesDate =
-          (selectedYear === 'all' || year === selectedYear)
-          && (selectedMonth === 'all' || month === selectedMonth)
-          && (selectedDay === 'all' || day === selectedDay)
-
-        if (matchesDate) return [item]
-        const monthlyCostInPeriod = buildMonthlyCostForPeriod(item, selectedYear, selectedMonth, selectedDay)
-        return monthlyCostInPeriod ? [monthlyCostInPeriod] : []
-      }),
-    [selectedDay, selectedMonth, selectedYear, transactions]
-  )
+  const filteredTransactions = useMemo(() => {
+    const rows = byConfirmation || selectedYear === 'all'
+      ? transactions
+      : reportOccurrences(transactions, selectedYear + '-' + (selectedMonth === 'all' ? '01' : selectedMonth) + '-01',
+          getLastDayOfMonth(selectedYear, selectedMonth === 'all' ? '12' : selectedMonth))
+    return rows.filter(item => {
+      const date = byConfirmation ? confirmationDay(item) : normalizeTransactionDate(item.date)
+      if (!date || item.deletedAt) return false
+      const [year, month, day] = date.split('-')
+      return (selectedYear === 'all' || year === selectedYear)
+        && (selectedMonth === 'all' || month === selectedMonth)
+        && (selectedDay === 'all' || day === selectedDay)
+    })
+  }, [byConfirmation, selectedDay, selectedMonth, selectedYear, transactions])
 
   const combinedFilterDayOptions = useMemo(() => {
     const days = transactions
-      .map((item) => normalizeTransactionDate(item.date))
-      .filter((value): value is string => Boolean(value))
+      .map(item => byConfirmation ? confirmationDay(item) : normalizeTransactionDate(item.date))
+      .filter((value): value is string => !!value)
       .filter((value) => {
         const year = value.slice(0, 4)
         const month = value.slice(5, 7)
@@ -63,7 +60,7 @@ export const useReportFilters = (transactions: Transaction[]) => {
       .map((value) => value.slice(8, 10))
 
     return ['all', ...Array.from(new Set(days)).sort((a, b) => Number(a) - Number(b))]
-  }, [draftCombinedFilter.selectedMonth, draftCombinedFilter.selectedYear, transactions])
+  }, [byConfirmation, draftCombinedFilter.selectedMonth, draftCombinedFilter.selectedYear, transactions])
 
   const displayedTransactions = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase()
@@ -81,22 +78,21 @@ export const useReportFilters = (transactions: Transaction[]) => {
       return searchableText.includes(normalizedSearch)
     })
 
-    return sortTransactionsByDateAsc(filtered)
-  }, [appliedListFilter, filteredTransactions, searchTerm])
+    return byConfirmation ? filtered.sort((a, b) => confirmationDay(a).localeCompare(confirmationDay(b))) : sortTransactionsByDateAsc(filtered)
+  }, [byConfirmation, appliedListFilter, filteredTransactions, searchTerm])
 
   const amountRangeMax = useMemo(() => {
     const maxAmount = transactions.reduce((highest, item) => Math.max(highest, item.amount), 0)
     return Math.max(100, Math.ceil(maxAmount / 100) * 100)
   }, [transactions])
 
-  const todayDate = getTodayDate()
   const mainTransactions = useMemo(
-    () => displayedTransactions.filter((item) => isRefundedOrCanceled(item) || !isTransactionInFuture(item, todayDate)),
-    [displayedTransactions, todayDate]
+    () => displayedTransactions.filter((item) => isRefundedOrCanceled(item) || item.isConfirmed),
+    [displayedTransactions]
   )
   const futureTransactions = useMemo(
-    () => displayedTransactions.filter((item) => !isRefundedOrCanceled(item) && isTransactionInFuture(item, todayDate)),
-    [displayedTransactions, todayDate]
+    () => displayedTransactions.filter((item) => !isRefundedOrCanceled(item) && !item.isConfirmed),
+    [displayedTransactions]
   )
 
   const handleApplyListFilter = (): void => {
@@ -111,6 +107,7 @@ export const useReportFilters = (transactions: Transaction[]) => {
   }
 
   const handleClearListFilter = (): void => {
+    setByConfirmation(false)
     setSelectedYear(getCurrentYear())
     setSelectedMonth(getCurrentMonth())
     setSelectedDay('all')
@@ -119,13 +116,20 @@ export const useReportFilters = (transactions: Transaction[]) => {
   }
 
   const hasActiveCombinedFilter =
-    selectedYear !== getCurrentYear()
+    byConfirmation || selectedYear !== getCurrentYear()
     || selectedMonth !== getCurrentMonth()
     || selectedDay !== 'all'
     || appliedListFilter.operationType !== 'all'
     || appliedListFilter.maxAmountLimit.trim() !== ''
 
   return {
+    byConfirmation,
+    setByConfirmation,
+    periodLabel: [
+      selectedDay === 'all' ? '' : 'Dia ' + selectedDay,
+      selectedMonth === 'all' && selectedDay === 'all' ? '' : MONTH_LABELS[selectedMonth],
+      selectedYear === 'all' ? 'Todos os anos' : selectedYear
+    ].filter(Boolean).join(' · '),
     searchTerm,
     setSearchTerm,
     isListFilterModalOpen,

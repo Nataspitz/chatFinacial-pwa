@@ -17,7 +17,7 @@ interface DragState {
 const HELP_ITEMS = [
   ['Receita do período', 'Total de entradas no caixa no período selecionado.'],
   ['Despesa do período', 'Total de saídas no mesmo período.'],
-  ['Resultado final', 'No mês, entradas menos saídas. No ano, saldo em conta do resumo financeiro.'],
+  ['Resultado do período e saldo acumulado', 'No mês, entradas menos saídas. No ano, saldo em conta do resumo financeiro.'],
   ['Margem', 'Entradas menos saídas, divididas pelas entradas.'],
   ['Variação vs período anterior', 'Diferença em reais do lucro atual em comparação ao período anterior.'],
   ['Evolução do saldo em conta', 'Confira o saldo por mês no ano atual ou por ano no período total. Este gráfico tem filtro próprio.'],
@@ -28,7 +28,7 @@ const HELP_ITEMS = [
   ['Autonomia estimada', 'Saldo em conta dividido pela queima mensal. Se não houver queima, não há prazo estimado.'],
   ['Crescimento das entradas', 'Variação das entradas confirmadas em relação ao mês ou ano anterior. Para períodos em andamento, comparamos até a data equivalente.'],
   ['Simulação de investimento', 'A simulação divide o resultado médio mensal do ano pelo investimento e multiplica por 12 para projetar o ROI anual. O prazo supõe que todo o resultado esteja disponível. A partir de 1.000%, o formato compacto mostra múltiplos do investimento.'],
-  ['Médias', 'Incluem os meses desde janeiro, mesmo sem movimento, até o mês atual ou dezembro de anos anteriores.'],
+  ['Médias', 'Escolha os 12 meses do ano ou apenas meses com entradas ou saídas. O padrão considera os meses decorridos desde janeiro.'],
 ] as const
 
 const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max)

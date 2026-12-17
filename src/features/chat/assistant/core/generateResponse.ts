@@ -1,8 +1,9 @@
 import type { AssistantResponse } from '../types'
 
 export const fallbackQuickActions = [
-  { label: 'Criar transação', value: 'criar uma transacao' },
-  { label: 'Listar este mês', value: 'listar transacoes deste mes' },
+  { label: 'Criar entrada', value: 'criar entrada' },
+  { label: 'Criar saída', value: 'criar saida' },
+  { label: 'Vários lançamentos', value: 'varios lancamentos' },
   { label: 'Resumo do mês', value: 'ver resumo do mes' },
   { label: 'Gastos por categoria', value: 'analisar gastos por categoria este mes' }
 ]
@@ -17,14 +18,15 @@ export const greetingResponse = (): AssistantResponse => ({
 export const helpResponse = (): AssistantResponse => ({
   type: 'text',
   message:
-    'Posso te ajudar com criação de transação, listagem com filtros, resumo financeiro e análise de gastos por categoria.',
+    'Posso te ajudar a registrar e consultar seu caixa. Para criar vários lançamentos, escreva um por linha ou separe com “e”. Se faltar algum dado, pergunto qual é. Para corrigir, diga “a segunda foi 90” ou “a limpeza foi no débito”.',
   quickActions: fallbackQuickActions
 })
 
 export const unknownResponse = (): AssistantResponse => ({
   type: 'text',
   message:
-    'Não consegui identificar exatamente o que você quer fazer, mas posso te ajudar com algumas opções: criar uma transação, listar transações, ver resumo do mês ou analisar gastos por categoria.',
+    'Posso te ajudar a consultar ou lançar. Tente “quanto entrou este mês?” ou “paguei 80 de limpeza hoje”. Para lançar uma lista, cole uma operação por linha.',
+  unresolved: true,
   quickActions: fallbackQuickActions
 })
 

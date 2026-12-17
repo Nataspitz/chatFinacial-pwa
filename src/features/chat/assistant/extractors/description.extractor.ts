@@ -1,6 +1,7 @@
 import { normalizeText } from '../core/normalizeText'
 
 const CLEAN_PATTERNS = [
+  /\b\d{1,2}\/\d{1,2}(?:\/\d{4})?\b/g,
   /\br\$\s*\d+(?:[.,]\d{1,2})?\b/g,
   /\b\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?\s*(?:reais|real)\b/g,
   /\b\d+(?:[.,]\d{1,2})?\b/g,

@@ -5,6 +5,7 @@ import { FiArrowDownLeft, FiArrowUpRight, FiDollarSign, FiPercent, FiActivity } 
 const icons = { revenue: FiArrowDownLeft, expense: FiArrowUpRight, balance: FiDollarSign, margin: FiPercent, variation: FiActivity }
 
 interface ExecutiveCardsProps {
+  annual: boolean
   revenue: string
   expense: string
   profit: string
@@ -21,7 +22,7 @@ interface ExecutiveCardItem {
   variant: 'balance' | 'revenue' | 'expense' | 'margin' | 'variation'
 }
 
-export const ExecutiveCards = ({ revenue, expense, profit, margin, variation, variationPositive }: ExecutiveCardsProps): JSX.Element => {
+export const ExecutiveCards = ({ annual, revenue, expense, profit, margin, variation, variationPositive }: ExecutiveCardsProps): JSX.Element => {
   const items: ExecutiveCardItem[] = [
     {
       explanation: 'Total que entrou no caixa no período selecionado.',
@@ -38,8 +39,8 @@ export const ExecutiveCards = ({ revenue, expense, profit, margin, variation, va
       variant: 'expense'
     },
     {
-      explanation: 'Resultado financeiro final do período selecionado.',
-      label: 'Resultado final',
+      explanation: annual ? 'Saldo em conta até o fim do período, incluindo o saldo anterior.' : 'Entradas menos saídas do período.',
+      label: annual ? 'Saldo acumulado' : 'Resultado do período',
       value: profit,
       tone: 'neutral',
       variant: 'balance'

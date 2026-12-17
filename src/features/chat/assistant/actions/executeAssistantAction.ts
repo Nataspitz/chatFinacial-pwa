@@ -1,3 +1,5 @@
+import { periodLabel as dateRange, previousPeriod } from '../../brain/periods'
+import { reportOccurrences } from '../../../../utils/report-period'
 import { financeService } from '../../../../services/finance.service'
 import type { Transaction, TransactionType } from '../../../../types/transaction.types'
 import { getDefaultTransactionCategory } from '../../../../utils/transaction-categories'
@@ -45,7 +47,7 @@ const displayPeriod = (period?: AssistantPeriod): string => {
 
 const filterByPeriod = (transactions: Transaction[], period?: AssistantPeriod): Transaction[] => {
   if (!period) return transactions
-  return transactions.filter((transaction) => transaction.date >= period.start && transaction.date <= period.end)
+  return reportOccurrences(transactions, period.start, period.end)
 }
 
 const filterByType = (transactions: Transaction[], type?: AssistantTransactionType): Transaction[] => {
@@ -90,8 +92,9 @@ const filterByAmountRange = (
 const sortTransactions = (transactions: Transaction[]): Transaction[] =>
   [...transactions].sort((a, b) => b.date.localeCompare(a.date) || b.description.localeCompare(a.description))
 
-const getTransactionsForEntities = async (entities: AssistantEntities): Promise<Transaction[]> => {
-  const transactions = (await financeService.getTransactions()).filter(shouldAffectFinancialReports)
+const getTransactionsForEntities = (source: Transaction[], entities: AssistantEntities): Transaction[] => {
+  const transactions = source.filter(shouldAffectFinancialReports)
+    .filter(item => !entities.exactCategory || item.category === entities.exactCategory)
   return sortTransactions(
     filterByAmountRange(
       filterByDescription(
@@ -106,6 +109,13 @@ const getTransactionsForEntities = async (entities: AssistantEntities): Promise<
     )
   )
 }
+
+const queryActions = [
+  { label: 'Confirmado', value: 'resumo confirmado desse periodo' },
+  { label: 'Previsto', value: 'resumo previsto desse periodo' },
+  { label: 'Comparar', value: 'comparar desse periodo' },
+  { label: 'Ver lançamentos', value: 'listar transacoes desse periodo' }
+]
 
 const buildSummary = (transactions: Transaction[]): AssistantSummaryData => {
   const incomeTotal = transactions
@@ -148,9 +158,10 @@ const buildSummary = (transactions: Transaction[]): AssistantSummaryData => {
   }
 }
 
-const validateDraft = (draft: TransactionDraft): string | null => {
+export const validateDraft = (draft: TransactionDraft): string | null => {
   if (draft.amount <= 0 || !Number.isFinite(draft.amount)) return 'O valor precisa ser maior que zero.'
   if (draft.type !== 'income' && draft.type !== 'expense') return 'O tipo da transação é inválido.'
+  if (Math.abs(draft.amount * 100 - Math.round(draft.amount * 100)) > 0.000001) return 'Informe o valor com até duas casas decimais.'
   if (!draft.description.trim()) return 'A descrição não pode ficar vazia.'
   if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date))
     return 'A data precisa estar no formato YYYY-MM-DD.'
@@ -171,7 +182,7 @@ export const createTransactionFromDraft = async (
   if (validationError) return { type: 'text', message: validationError }
 
   const domainType = toDomainType(draft.type)
-  const category = getDefaultTransactionCategory()
+  const category = draft.categoryHint?.trim() || getDefaultTransactionCategory()
   const settings = await transactionSettingsService.getSettings()
   const isConfirmed = getDefaultConfirmedByType(settings, domainType, draft.date)
 
@@ -196,6 +207,14 @@ export const createTransactionFromDraft = async (
 
   await financeService.saveCategory(category, domainType)
   await financeService.saveTransactions([transaction])
+  if (draft.confirmEarly && draft.date > new Date().toLocaleDateString('sv-SE')) {
+    try {
+      await financeService.confirmTransaction(transaction.id)
+    } catch {
+      return { type: 'text', message: 'Lançamento salvo como previsto. Confira a confirmação no Relatório antes de tentar novamente.' }
+    }
+  }
+  window.dispatchEvent(new Event('financial-data-updated'))
 
   return {
     type: 'text',
@@ -220,7 +239,9 @@ export const executeIntent = async (
   }
 
   if (intent === 'list_transactions') {
-    const transactions = await getTransactionsForEntities(entities)
+    const source = await financeService.getTransactions()
+    const rows = getTransactionsForEntities(source, entities)
+    const transactions = rows.filter(item => item.isConfirmed === (entities.scope !== 'forecast'))
     const typeLabel =
       entities.type === 'income'
         ? 'entradas'
@@ -236,54 +257,40 @@ export const executeIntent = async (
 
     return {
       type: 'transactions_list',
-      message,
+      byCategory: entities.groupByCategory ? buildSummary(transactions).byCategory : undefined,
+      message: (entities.scope === 'forecast' ? 'Previsões. ' : 'Confirmados. ') + message,
       data: transactions.map((transaction) => ({
         ...transaction,
         assistantType: toAssistantType(transaction.type)
       })),
       period: entities.period,
-      quickActions: [
-        { label: 'Resumo desse período', value: 'resumo desse periodo' },
-        { label: 'Somente despesas', value: 'mostrar despesas desse periodo' }
-      ]
+      quickActions: queryActions.slice(0, 3)
     }
   }
 
-  if (intent === 'show_summary' || intent === 'analyze_transactions') {
-    const transactions = await getTransactionsForEntities(entities)
-    const data = buildSummary(transactions)
-    const periodLabel = displayPeriod(entities.period)
-
+  if (intent === 'show_summary' || intent === 'analyze_transactions' || intent === 'show_balance') {
+    const source = await financeService.getTransactions()
+    const rows = getTransactionsForEntities(source, entities)
+    const isForecast = entities.scope === 'forecast'
+    const data = buildSummary(rows.filter(item => item.isConfirmed !== isForecast))
+    const scope = isForecast ? 'Previsto' : 'Confirmado'
+    const subject = entities.type === 'income' ? 'Entradas' : entities.type === 'expense' ? 'Despesas' : 'Resultado financeiro'
+    const message = [subject, scope, displayPeriod(entities.period)].filter(Boolean).join(' · ')
+    const common = { message, data, period: entities.period, quickActions: queryActions }
+    if (entities.comparePrevious && entities.period) {
+      const period = previousPeriod(entities.period)
+      const prior = getTransactionsForEntities(source, { ...entities, period })
+      return {
+        type: 'summary', ...common,
+        message: subject + ' · ' + scope + ' · ' + dateRange(entities.period),
+        previous: { period, ...buildSummary(prior.filter(item => item.isConfirmed !== isForecast)) }
+      }
+    }
+    if (intent === 'show_balance' && entities.scope !== 'compare') return { type: 'balance', ...common }
     return {
       type: 'summary',
-      message: periodLabel
-        ? `Resumo de ${periodLabel}: entradas ${currency.format(data.incomeTotal)}, despesas ${currency.format(data.expenseTotal)}, saldo ${currency.format(data.balance)}.`
-        : `Resumo: entradas ${currency.format(data.incomeTotal)}, despesas ${currency.format(data.expenseTotal)}, saldo ${currency.format(data.balance)}.`,
-      data,
-      period: entities.period,
-      quickActions: [
-        { label: 'Ver saldo', value: 'qual meu saldo desse periodo' },
-        { label: 'Listar transações', value: 'listar transacoes desse periodo' }
-      ]
-    }
-  }
-
-  if (intent === 'show_balance') {
-    const transactions = await getTransactionsForEntities(entities)
-    const summary = buildSummary(transactions)
-    const periodLabel = displayPeriod(entities.period)
-
-    return {
-      type: 'balance',
-      message: periodLabel
-        ? `Seu saldo em ${periodLabel} foi de ${currency.format(summary.balance)}.`
-        : `Seu saldo foi de ${currency.format(summary.balance)}.`,
-      data: {
-        incomeTotal: summary.incomeTotal,
-        expenseTotal: summary.expenseTotal,
-        balance: summary.balance
-      },
-      period: entities.period
+      ...common,
+      forecast: entities.scope === 'compare' ? buildSummary(rows.filter(item => !item.isConfirmed)) : undefined
     }
   }
 

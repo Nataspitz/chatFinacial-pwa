@@ -1,3 +1,5 @@
+import { calculateAccountBalanceAt } from '../../../src/pages/Report/components/report-page.utils'
+import { reportOccurrences } from '../../../src/utils/report-period'
 import { describe, expect, it } from 'vitest'
 import { buildMonthlyCostForPeriod } from '../../../src/pages/Report/components/report-page.monthly-cost'
 import type { Transaction } from '../../../src/types/transaction.types'
@@ -43,4 +45,11 @@ describe('buildMonthlyCostForPeriod', () => {
 
     expect(occurrence).toBeNull()
   })
+})
+
+it('conta apenas a ocorrência confirmada antecipadamente e mantém as próximas previstas', () => {
+  const future = { ...monthlyCost, date: '2099-10-10' }
+  const occurrences = reportOccurrences([future], '2099-01-01', '2099-12-31', '2099-10-01')
+  expect(occurrences.map(item => item.isConfirmed)).toEqual([true, false, false])
+  expect(calculateAccountBalanceAt([future], 0, '2099-01-01', '2099-12-31')).toBe(-1200)
 })

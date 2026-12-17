@@ -164,7 +164,7 @@ const escapeHtml = (value: string): string =>
 
 const buildPdfRows = (transactions: ExportReportPdfPayload['entries']): string[][] => {
   if (transactions.length === 0) {
-    return [['-', 'Nenhuma transação neste período.', '-', '-', '-', '-']]
+    return [['-', 'Sem lançamentos.', '-', '-', '-', '-', '-']]
   }
 
   return transactions.map((transaction) => [
@@ -173,7 +173,8 @@ const buildPdfRows = (transactions: ExportReportPdfPayload['entries']): string[]
     transaction.category,
     transaction.paymentDetailsLabel || '-',
     transaction.amountLabel,
-    transaction.totalAmountLabel
+    transaction.totalAmountLabel,
+    transaction.isConfirmed ? (transaction.type === 'entrada' ? 'Recebido' : 'Pago') : (transaction.type === 'entrada' ? 'A receber' : 'A pagar')
   ])
 }
 
@@ -267,10 +268,10 @@ const exportReportPdfOnWeb = async (payload: ExportReportPdfPayload): Promise<Ex
     drawText(title, marginX, cursorY, { size: 16, style: 'bold' })
     cursorY += 16
 
-    const columnWidths = [70, 180, 110, 170, 95, 95]
+    const columnWidths = [73, 144, 103, 133, 108, 108, contentWidth - 669]
     const rowHeight = 24
     const headerHeight = 28
-    const headers = ['Data', 'Descrição', 'Categoria', 'Pagamento', 'Valor', 'Total']
+    const headers = ['Data', 'Descrição', 'Categoria', 'Pagamento', 'Valor', 'Total', 'Situação']
 
     const drawHeader = (y: number) => {
       let currentX = marginX
@@ -290,9 +291,11 @@ const exportReportPdfOnWeb = async (payload: ExportReportPdfPayload): Promise<Ex
         const width = columnWidths[index]
         doc.setDrawColor(...border)
         doc.rect(currentX, y, width, rowHeight)
-        const isNumeric = index >= 4
+        const isNumeric = index === 4 || index === 5
         const textX = isNumeric ? currentX + width - 8 : currentX + 8
-        drawText(cell, textX, y + 16, {
+        doc.setFontSize(9)
+        const lines = doc.splitTextToSize(cell, width - 16)
+        drawText(lines.length > 1 ? lines[0].slice(0, -2) + '...' : cell, textX, y + 16, {
           size: 9,
           align: isNumeric ? 'right' : 'left'
         })
@@ -318,12 +321,15 @@ const exportReportPdfOnWeb = async (payload: ExportReportPdfPayload): Promise<Ex
 
   drawText(payload.companyName || 'Relatório financeiro', marginX, marginY + 8, { size: 22, style: 'bold' })
   drawText(`Período: ${payload.periodLabel}`, marginX, marginY + 30, { size: 11, color: muted })
-  drawText(`Gerado em: ${payload.createdAt}`, marginX, marginY + 48, { size: 11, color: muted })
+  drawText(`Gerado em: ${new Date(payload.createdAt).toLocaleString('pt-BR')}`, marginX, marginY + 48, { size: 11, color: muted })
 
   let cursorY = marginY + 68
   cursorY = drawMetricCards(cursorY)
-  cursorY = drawTable('Entradas', buildPdfRows(payload.entries), cursorY)
-  cursorY = drawTable('Saídas', buildPdfRows(payload.outcomes), cursorY)
+  cursorY = drawTable('Entradas realizadas', buildPdfRows(payload.entries), cursorY)
+  cursorY = drawTable('Saídas realizadas', buildPdfRows(payload.outcomes), cursorY)
+  if (payload.forecasts?.length) {
+    cursorY = drawTable('Previsões fora do resultado financeiro', buildPdfRows(payload.forecasts), cursorY)
+  }
 
   cursorY = ensureSpace(cursorY, 40)
   drawWrappedText(
@@ -815,12 +821,13 @@ export const financeService = {
     return response.data.map(mapRow)
   },
 
-  saveTransactions: async (transactions: Transaction[]): Promise<void> => {
+  saveTransactions: async (transactions: Transaction[], expectedUserId?: string): Promise<void> => {
     if (transactions.length === 0) {
       return
     }
 
     const userId = await getUserId()
+    if (expectedUserId && userId !== expectedUserId) throw new Error('A conta ativa mudou. Abra o chat novamente.')
     const payload = transactions.map((item) => toInsertPayload(normalizeTransactionForCreate(item), userId))
     await insertTransactionsWithFallback(payload)
   },

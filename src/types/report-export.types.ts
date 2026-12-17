@@ -19,6 +19,7 @@ export interface ExportReportPdfPayload {
   companyName: string
   createdAt: string
   periodLabel: string
+  forecasts?: ExportReportPdfTransaction[]
   entries: ExportReportPdfTransaction[]
   outcomes: ExportReportPdfTransaction[]
   totalEntries: number

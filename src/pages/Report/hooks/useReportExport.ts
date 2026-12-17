@@ -20,10 +20,10 @@ import {
   sortTransactionsByDateAsc,
   toExportReportPdfTransaction
 } from '../components/report-page.utils'
-import { buildMonthlyCostForPeriod } from '../components/report-page.monthly-cost'
+import { confirmationDay, reportOccurrences } from '../../../utils/report-period'
 import { MONTH_LABELS, type ExportFormState } from '../components/report-page.types'
 
-export const useReportExport = (transactions: Transaction[], userMetadata: Record<string, unknown>) => {
+export const useReportExport = (transactions: Transaction[], userMetadata: Record<string, unknown>, byConfirmation = false) => {
   const [isExporting, setIsExporting] = useState(false)
   const [isExportModalOpen, setIsExportModalOpen] = useState(false)
   const [exportFeedback, setExportFeedback] = useState('')
@@ -31,11 +31,11 @@ export const useReportExport = (transactions: Transaction[], userMetadata: Recor
 
   const exportYearOptions = useMemo(() => {
     const years = transactions
-      .map((item) => normalizeTransactionDate(item.date))
+      .flatMap(item => [normalizeTransactionDate(item.date), confirmationDay(item) || null])
       .filter((value): value is string => Boolean(value))
       .map((value) => value.slice(0, 4))
-    const uniqueYears = Array.from(new Set(years)).sort((a, b) => Number(b) - Number(a))
-    return uniqueYears.length > 0 ? uniqueYears : [String(new Date().getFullYear())]
+    const uniqueYears = Array.from(new Set([String(new Date().getFullYear()), ...years])).sort((a, b) => Number(b) - Number(a))
+    return uniqueYears
   }, [transactions])
 
   const exportDayOptions = useMemo(() => {
@@ -61,43 +61,20 @@ export const useReportExport = (transactions: Transaction[], userMetadata: Recor
     }
   }, [exportDayOptions, exportForm.day, exportForm.endDay, exportForm.startDay])
 
-  const exportTransactions = useMemo(
-    () => {
-      const exportRange = getExportDateRange(exportForm)
-
-      return transactions.filter(shouldAffectFinancialReports).flatMap((item) => {
-        const normalizedDate = normalizeTransactionDate(item.date)
-        if (!normalizedDate) return []
-
-        const [year, month, day] = normalizedDate.split('-')
-        if (exportForm.periodType === 'year') return year === exportForm.year ? [item] : []
-        if (exportForm.periodType === 'month') {
-          if (year === exportForm.year && month === exportForm.month) return [item]
-          const monthlyCostInPeriod = buildMonthlyCostForPeriod(item, exportForm.year, exportForm.month, 'all')
-          return monthlyCostInPeriod ? [monthlyCostInPeriod] : []
-        }
-
-        if (exportForm.periodType === 'monthRange') {
-          if (year === exportForm.year && month === exportForm.month && normalizedDate >= exportRange.startDate && normalizedDate <= exportRange.endDate) {
-            return [item]
-          }
-
-          const monthlyCostInPeriod = buildMonthlyCostForPeriod(item, exportForm.year, exportForm.month, 'all')
-          if (!monthlyCostInPeriod) return []
-
-          const monthlyCostDate = normalizeTransactionDate(monthlyCostInPeriod.date)
-          return monthlyCostDate && monthlyCostDate >= exportRange.startDate && monthlyCostDate <= exportRange.endDate
-            ? [monthlyCostInPeriod]
-            : []
-        }
-
-        if (year === exportForm.year && month === exportForm.month && day === exportForm.day) return [item]
-        const monthlyCostInPeriod = buildMonthlyCostForPeriod(item, exportForm.year, exportForm.month, exportForm.day)
-        return monthlyCostInPeriod ? [monthlyCostInPeriod] : []
-      })
-    },
-    [exportForm, transactions]
-  )
+  const { exportTransactions, forecasts } = useMemo(() => {
+    const { startDate, endDate } = getExportDateRange(exportForm)
+    const eligible = transactions.filter(shouldAffectFinancialReports)
+    const rows = byConfirmation
+      ? eligible.flatMap(item => {
+          const date = confirmationDay(item)
+          return date && date >= startDate && date <= endDate ? [{ ...item, date }] : []
+        })
+      : reportOccurrences(eligible, startDate, endDate)
+    return {
+      exportTransactions: rows.filter(item => item.isConfirmed),
+      forecasts: sortTransactionsByDateAsc(rows.filter(item => !item.isConfirmed)).map(toExportReportPdfTransaction)
+    }
+  }, [byConfirmation, exportForm, transactions])
 
   const exportEntries = useMemo(
     () => sortTransactionsByDateAsc(exportTransactions.filter((item) => item.type === 'entrada')).map(toExportReportPdfTransaction),
@@ -146,11 +123,17 @@ export const useReportExport = (transactions: Transaction[], userMetadata: Recor
     setIsExporting(true)
     setExportFeedback('')
 
-    let accountBalanceBase = resolveAccountBalanceBase(transactions, 0, getTodayDate())
+    const balanceRows = byConfirmation
+      ? transactions.flatMap(item => {
+          const date = confirmationDay(item)
+          return date ? [{ ...item, date, isMonthlyCost: false }] : []
+        })
+      : transactions
+    let accountBalanceBase = resolveAccountBalanceBase(balanceRows, 0, getTodayDate())
     try {
       const businessSettings = await businessService.getBusinessSettings()
       accountBalanceBase = resolveAccountBalanceBase(
-        transactions,
+        balanceRows,
         businessSettings.account_balance_base_amount,
         businessSettings.account_balance_base_date
       )
@@ -159,13 +142,13 @@ export const useReportExport = (transactions: Transaction[], userMetadata: Recor
     }
 
     const previousAccountBalance = calculateAccountBalanceAt(
-      transactions,
+      balanceRows,
       accountBalanceBase.baseAmount,
       accountBalanceBase.baseDate,
       previousBalanceDate
     )
     const currentAccountBalance = calculateAccountBalanceAt(
-      transactions,
+      balanceRows,
       accountBalanceBase.baseAmount,
       accountBalanceBase.baseDate,
       exportRange.endDate
@@ -175,8 +158,9 @@ export const useReportExport = (transactions: Transaction[], userMetadata: Recor
       fileName,
       companyName,
       createdAt: new Date().toISOString(),
-      periodLabel: getExportPeriodLabel(),
+      periodLabel: getExportPeriodLabel() + (byConfirmation ? ' · Data de confirmação' : ' · Data do lançamento'),
       entries: exportEntries,
+      forecasts,
       outcomes: exportOutcomes,
       totalEntries: exportTotalEntries,
       totalOutcomes: exportTotalOutcomes,
@@ -186,10 +170,10 @@ export const useReportExport = (transactions: Transaction[], userMetadata: Recor
       dashboardMetrics: [
         { label: 'Receita do período', value: formatCurrency(exportTotalEntries) },
         { label: 'Despesa do período', value: formatCurrency(exportTotalOutcomes) },
-        { label: 'Lucro líquido', value: formatCurrency(exportResultBalance) },
+        { label: 'Resultado financeiro', value: formatCurrency(exportResultBalance) },
         { label: 'Saldo anterior', value: formatCurrency(previousAccountBalance) },
-        { label: 'Saldo atual', value: formatCurrency(currentAccountBalance) },
-        { label: 'Margem', value: exportTotalEntries > 0 ? `${((exportResultBalance / exportTotalEntries) * 100).toFixed(2)}%` : 'N/D' }
+        { label: 'Saldo acumulado', value: formatCurrency(currentAccountBalance) },
+        { label: 'Margem', value: exportTotalEntries > 0 ? (exportResultBalance / exportTotalEntries).toLocaleString('pt-BR', { style: 'percent', minimumFractionDigits: 2 }) : 'N/D' }
       ]
     }
 
@@ -213,6 +197,7 @@ export const useReportExport = (transactions: Transaction[], userMetadata: Recor
     setExportForm,
     exportYearOptions,
     exportDayOptions,
+    forecasts,
     exportTotalEntries,
     exportTotalOutcomes,
     exportResultBalance,

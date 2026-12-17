@@ -156,14 +156,15 @@ const createAuditNotifications = (audits: FinancialAudit[]): FinancialNotificati
   audits
     .filter((audit) => audit.status === 'pending' && isInNotificationWindow(normalizeDate(audit.periodEnd)))
     .map((audit) => {
-      const date = normalizeDate(audit.periodEnd)
+      const end = normalizeDate(audit.periodEnd)
+      const date = audit.unlockAt ? normalizeDate(audit.unlockAt) : addDays(end, 1)
       const isOverdue = date < getTodayDate()
       return {
         id: `audit-${audit.id}`,
         type: 'AUDIT_REMINDER',
         tone: isOverdue ? 'overdue' : 'audit',
         title: isOverdue ? 'Auditoria pendente' : 'Lembrete de auditoria',
-        description: `Não esqueça de fazer a auditoria da fatia ${audit.auditSlice} ${getRelativeDateLabel(date)}.`,
+        description: `Período encerra em ${formatDate(end)}. Envio liberado a partir de ${formatDate(date)}.`,
         date,
         amount: null,
         count: 1,

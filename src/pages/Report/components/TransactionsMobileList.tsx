@@ -1,3 +1,4 @@
+import { reportRowKey } from '../../../utils/report-period'
 import type { Transaction } from '../../../types/transaction.types'
 import { TransactionMobileItem } from './TransactionMobileItem'
 import type { EditField, OpenTransactionContextMenu, TransactionActionContext } from './transactions-table.types'
@@ -30,7 +31,7 @@ export const TransactionsMobileList = ({
     <div className={styles.mobileList}>
       {transactions.map((transaction) => (
         <TransactionMobileItem
-          key={transaction.id}
+          key={reportRowKey(transaction)}
           transaction={transaction}
           actionContext={actionContext}
           categoryOptions={categoryOptions}

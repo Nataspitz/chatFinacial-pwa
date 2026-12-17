@@ -7,6 +7,7 @@ import styles from './RoiSection.module.css'
 export interface SimulationData {
   year: number
   months: number
+  activeMonths?: number
   totals: PeriodTotals
 }
 
@@ -32,9 +33,12 @@ export const RoiSection = ({ data, visible }: { data: SimulationData; visible: b
   const [input, setInput] = useState('')
   const [averages, setAverages] = useState(false)
   const [percentOnly, setPercentOnly] = useState(false)
-  const { year, months, totals } = data
+  const [basis, setBasis] = useState('elapsed')
+  const { year, totals } = data
+  const months = !data.months ? 0 : basis === 'active' ? data.activeMonths ?? 0 : basis === 'year' ? 12 : data.months
   const investment = Number(input)
-  const period = months === 1 ? 'Jan/' + year : 'Jan a ' + MONTH_NAMES[months - 1] + '/' + year
+  const period = basis === 'active' ? 'Meses com operação em ' + year
+    : months === 1 ? 'Jan/' + year : 'Jan a ' + MONTH_NAMES[months - 1] + '/' + year
   const average = months ? totals.profit / months : 0
   const monthlyRatio = investment ? average / investment : 0
   const annualRatio = monthlyRatio * 12
@@ -52,9 +56,17 @@ export const RoiSection = ({ data, visible }: { data: SimulationData; visible: b
         <button type="button" aria-pressed={!averages} onClick={() => setAverages(false)}>Simulação de investimento</button>
         <button type="button" aria-pressed={averages} onClick={() => setAverages(true)}>Médias</button>
       </div>
-      {!visible ? <p>Valores ocultos</p> : !months ? <p>O ano selecionado ainda não começou.</p> : averages ? (
+      {visible && data.months > 0 && <label className={styles.field}>
+        Base da média · {months} {months === 1 ? 'mês' : 'meses'}
+        <select value={basis} onChange={event => setBasis(event.target.value)}>
+          <option value="elapsed">Meses decorridos</option>
+          <option value="year">Ano inteiro (12 meses)</option>
+          <option value="active">Somente meses com operação</option>
+        </select>
+      </label>}
+      {!visible ? <p>Valores ocultos</p> : !months && data.months ? <p>Nenhum mês com operação.</p> : !months ? <p>O ano selecionado ainda não começou.</p> : averages ? (
         <>
-          <small className={styles.hint}>{period} · Inclui meses sem movimentação e o mês em andamento, quando aplicável.</small>
+          <small className={styles.hint}>{period}{basis !== 'active' && ' · Inclui meses sem movimentação.'}</small>
           <div className={styles.grid}>
             <Metric label="Faturamento médio mensal" value={formatCurrency(totals.revenue / months)} note={'Total de ' + formatCurrency(totals.revenue)} />
             <Metric label="Despesa média mensal" value={formatCurrency(totals.expense / months)} note={'Total de ' + formatCurrency(totals.expense)} />

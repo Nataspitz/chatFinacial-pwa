@@ -151,9 +151,48 @@ describe('assistant flow', () => {
     expect(vi.mocked(financeService.saveTransactions)).toHaveBeenCalledTimes(1)
     const savedTransactions = vi.mocked(financeService.saveTransactions).mock.calls[0]?.[0] as Transaction[]
     expect(savedTransactions[0]).toMatchObject({ isConfirmed: false, confirmedAt: null })
-    expect(savedTransactions[0].category).toBe('Geral')
-    expect(vi.mocked(financeService.saveCategory)).toHaveBeenCalledWith('Geral', 'saida')
+    expect(savedTransactions[0].category).toBe('Mercado')
+    expect(vi.mocked(financeService.saveCategory)).toHaveBeenCalledWith('Mercado', 'saida')
     expect(confirmed.response.type).toBe('text')
+  })
+
+  it('separa perguntas e previsões mesmo durante um cadastro', async () => {
+    const ask = (message: string, session: AssistantChatSessionState | null = null) =>
+      handleChatMessage({ userId: 'user-1', message, session, referenceDate: new Date(2026, 11, 17) })
+    const entry = { ...transactionsFixture[0], type: 'entrada' as const, date: '2026-12-17', amount: 412.35 }
+    vi.mocked(financeService.getTransactions).mockResolvedValue([
+      entry,
+      { ...entry, type: 'saida', amount: 86.47 },
+      { ...entry, date: '2026-12-28', amount: 230.17, isConfirmed: false },
+      { ...entry, amount: 120.05, date: '2026-11-30' },
+      { ...entry, status: 'refunded' }
+    ])
+    const monthly = await ask('Ver resumo do mês')
+    expect(monthly.response).toMatchObject({ type: 'summary', data: { balance: expect.closeTo(325.88) } })
+    const compare = await ask('comparar desse periodo', monthly.session)
+    expect(compare.response).toMatchObject({ forecast: { balance: 230.17 }, data: { balance: expect.closeTo(325.88) } })
+    const pending = await ask('criar entrada')
+    const query = await ask('quanto entrou confirmado em dezembro sem os lançamentos futuros?', pending.session)
+    expect(query.response).toMatchObject({ type: 'summary', data: { incomeTotal: 412.35, expenseTotal: 0 } })
+    expect(query.session).toMatchObject({ pendingIntent: 'create_transaction', pendingSlot: 'amount', slots: pending.session?.slots })
+    const comparison = await ask('comparar desse periodo', query.session)
+    expect(comparison.response).toMatchObject({ type: 'summary', data: { incomeTotal: 412.35 }, forecast: { incomeTotal: 230.17 } })
+    expect(vi.mocked(financeService.saveTransactions)).not.toHaveBeenCalled()
+  })
+
+  it('preserva a descrição e o valor ao corrigir uma data inválida', async () => {
+    const ask = (message: string, session: AssistantChatSessionState | null = null) =>
+      handleChatMessage({ userId: 'user-1', message, session, referenceDate })
+    const start = await ask('criar entrada')
+    const value = await ask('412,35', start.session)
+    expect(value.response).toMatchObject({ missingSlot: 'description' })
+    const description = await ask('Repasse Airbnb', value.session)
+    const invalid = await ask('31/02', description.session)
+    expect(invalid.response.message).toContain('Data inválida')
+    const final = await ask('12/05', invalid.session)
+    expect(final.response).toMatchObject({ type: 'transaction_draft', draft: {
+      amount: 412.35, description: 'Repasse Airbnb', categoryHint: 'Reserva', date: '2026-05-12'
+    } })
   })
 
   it('cancela draft sem salvar transacao', async () => {

@@ -1,3 +1,4 @@
+import { getTodayDate } from './report-page.date-utils'
 import type { Transaction } from '../../../types/transaction.types'
 import type { EditField } from './transactions-table.types'
 import { TransactionsTable } from './TransactionsTable'
@@ -118,7 +119,7 @@ export const ReportTransactionsGrid = ({
           {...commonProps}
         />
         <TransactionsTable
-          title="Entradas futuras"
+          title={futureEntries.some(item => item.date <= getTodayDate()) ? 'Entradas pendentes e futuras' : 'Entradas futuras'}
           totalLabel={formatCurrency(totalFutureEntries)}
           totalTone="entrada"
           transactions={futureEntries}
@@ -128,7 +129,7 @@ export const ReportTransactionsGrid = ({
           {...commonProps}
         />
         <TransactionsTable
-          title="Saídas futuras"
+          title={futureOutcomes.some(item => item.date <= getTodayDate()) ? 'Saídas pendentes e futuras' : 'Saídas futuras'}
           totalLabel={formatCurrency(totalFutureOutcomes)}
           totalTone="saida"
           transactions={futureOutcomes}

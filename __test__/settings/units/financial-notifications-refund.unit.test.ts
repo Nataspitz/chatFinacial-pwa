@@ -48,6 +48,18 @@ describe('financialNotificationsService refund/cancel filtering', () => {
     vi.useRealTimers()
   })
 
+  it('avisa sobre o encerramento mas usa a liberação como data da pendência', async () => {
+    const { financialNotificationsService } = await import('../../../src/services/financial-notifications.service')
+    vi.setSystemTime(new Date(2026, 11, 21))
+    financeServiceMock.getTransactions.mockResolvedValue([])
+    financialAuditServiceMock.getHistory.mockResolvedValue([
+      { id: 'period', status: 'pending', periodEnd: '2026-12-20', unlockAt: '2026-12-21' }
+    ])
+    const [reminder] = await financialNotificationsService.getFinancialNotifications()
+    expect(reminder).toMatchObject({ date: '2026-12-21', tone: 'audit' })
+    expect(reminder.description).toMatch(/20\/12.*21\/12/)
+  })
+
   it('ignora transacoes reembolsadas e anuladas em pendencias', async () => {
     const { financialNotificationsService } = await import('../../../src/services/financial-notifications.service')
     financeServiceMock.getTransactions.mockResolvedValue([

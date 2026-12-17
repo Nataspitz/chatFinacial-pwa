@@ -14,7 +14,7 @@ export const getMissingSlots = (intent: AssistantIntent, slots: AssistantEntitie
   }
 
   if (intent === 'show_summary' || intent === 'show_balance') {
-    return slots.period ? [] : ['period']
+    return slots.period || slots.scope ? [] : ['period']
   }
 
   return []

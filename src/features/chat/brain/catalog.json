@@ -1,0 +1,77 @@
+{
+  "income": [
+    {
+      "name": "Hospedagem",
+      "category": "Reserva"
+    },
+    {
+      "name": "Repasse Airbnb",
+      "category": "Reserva"
+    },
+    {
+      "name": "Repasse Booking",
+      "category": "Reserva"
+    },
+    {
+      "name": "Venda",
+      "category": "Vendas"
+    },
+    {
+      "name": "Serviço",
+      "category": "Serviços"
+    }
+  ],
+  "expense": [
+    {
+      "name": "Limpeza",
+      "category": "Limpeza"
+    },
+    {
+      "name": "Manutenção",
+      "category": "Manutenção"
+    },
+    {
+      "name": "Supermercado",
+      "category": "Mercado"
+    },
+    {
+      "name": "Conta de luz",
+      "category": "Energia"
+    },
+    {
+      "name": "Internet",
+      "category": "Internet"
+    },
+    {
+      "name": "Transporte",
+      "category": "Transporte"
+    }
+  ],
+  "shortcuts": {
+    "income": [
+      "nova entrada",
+      "criar entrada",
+      "registrar entrada",
+      "lancar entrada"
+    ],
+    "expense": [
+      "nova saida",
+      "criar saida",
+      "registrar saida",
+      "lancar saida",
+      "nova despesa"
+    ],
+    "forecast": [
+      "a receber",
+      "a pagar",
+      "o que falta receber",
+      "o que falta pagar"
+    ],
+    "summary": [
+      "resumo",
+      "como estou",
+      "como foi o mes",
+      "fechamento do mes"
+    ]
+  }
+}

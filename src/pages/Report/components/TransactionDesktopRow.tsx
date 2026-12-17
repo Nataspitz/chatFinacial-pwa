@@ -1,3 +1,5 @@
+import { reportRowKey } from '../../../utils/report-period'
+import { TransactionDates } from './TransactionDates'
 import type { MouseEvent } from 'react'
 import { FiMoreVertical } from 'react-icons/fi'
 import { Button, ButtonLoading } from '../../../components/ui'
@@ -35,7 +37,7 @@ export const TransactionDesktopRow = ({
   onOpenContextMenu,
   transaction
 }: TransactionDesktopRowProps): JSX.Element => {
-  const isEditing = editingId === transaction.id && editingDraft !== null
+  const isEditing = editingId === reportRowKey(transaction) && editingDraft !== null
   const canShowActions = !isEditing
   const statusLabel = getTransactionStatusLabel(transaction)
   const hasZeroImpact = isRefundedOrCanceled(transaction)
@@ -65,7 +67,7 @@ export const TransactionDesktopRow = ({
             onChange={(event) => onEditChange('date', event.target.value)}
           />
         ) : (
-          formatDate(transaction.date)
+          <TransactionDates item={transaction} />
         )}
       </td>
       <td>

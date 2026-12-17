@@ -15,6 +15,7 @@ import {
   getYearTotals,
   sumMonthlyTotals,
   toIsoDate,
+  toMonthRef,
   formatCurrency,
   formatPercent,
   getSummaryMonth,
@@ -36,7 +37,7 @@ export const useDashboardData = () => {
   const dashboardSources = useDashboardSources(currentYear, selectedYear, previousPeriod.year)
   const {
     transactions,
-    summariesByYear,
+    summariesByYear: storedSummaries,
     businessSettings,
     isLoading,
     error,
@@ -59,6 +60,21 @@ export const useDashboardData = () => {
   }, [availableYears, selectedYear])
 
   const today = toIsoDate(new Date())
+  // Resumos antigos podem incluir previsões vencidas. Reconstrua somente os meses afetados.
+  const summariesByYear = useMemo(() => {
+    const pending = new Set(transactions.filter(item => !item.isConfirmed && item.date <= today)
+      .map(item => toMonthRef(item.year, item.month)))
+    if (!pending.size) return storedSummaries
+    const summaries = { ...storedSummaries }
+    for (const year of Object.keys(summaries).map(Number)) {
+      summaries[year] = summaries[year].map(summary => {
+        if (!pending.has(summary.monthRef)) return summary
+        const totals = calculateReportMonthTotals(transactions, year, Number(summary.monthRef.slice(5, 7)), today)
+        return { ...summary, totalEntries: totals.revenue, totalOutcomes: totals.expense, resultBalance: totals.profit }
+      })
+    }
+    return summaries
+  }, [storedSummaries, transactions, today])
   const selectedYearSummaries = summariesByYear[selectedYear] ?? []
   const hasValidSelectedYearSummary = isValidYearSummary(selectedYearSummaries, selectedYear)
   const currentYearSummaries = summariesByYear[currentYear] ?? []
@@ -134,7 +150,7 @@ export const useDashboardData = () => {
   }, [])
 
   const performanceOverviewTransactions = useMemo(
-    () => transactions.filter((item) => item.parsedDate.getTime() <= performanceCutoffTime),
+    () => transactions.filter((item) => item.isConfirmed && item.parsedDate.getTime() <= performanceCutoffTime),
     [transactions, performanceCutoffTime]
   )
 
@@ -210,12 +226,13 @@ export const useDashboardData = () => {
 
   const simulation = useMemo(() => {
     const months = selectedYear < currentYear ? 12 : selectedYear === currentYear ? currentMonth : 0
-    const totals = sumMonthlyTotals(Array.from({ length: months }, (_, index) =>
+    const monthly = Array.from({ length: months }, (_, index) =>
       hasValidSelectedYearSummary
         ? toPeriodTotals(getSummaryMonth(selectedYearSummaries, selectedYear, index + 1))
         : calculateReportMonthTotals(transactions, selectedYear, index + 1, today)
-    ))
-    return { year: selectedYear, months, totals }
+    )
+    const activeMonths = monthly.filter(item => item.revenue > 0 || item.expense > 0).length
+    return { year: selectedYear, months, activeMonths, totals: sumMonthlyTotals(monthly) }
   }, [selectedYear, currentYear, currentMonth, hasValidSelectedYearSummary, selectedYearSummaries,
     transactions, today])
 

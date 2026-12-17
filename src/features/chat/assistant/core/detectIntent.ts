@@ -1,3 +1,4 @@
+import { maskMissing } from '../../brain/batch/item'
 import type { AssistantIntent } from '../types'
 import { hasAny, includesWholeWord, normalizeText } from './normalizeText'
 import { intentRules, balanceKeywords, summaryKeywords } from '../vocabulary/actions.vocabulary'
@@ -26,8 +27,26 @@ const normalizeConfidence = (score: number): number => {
 }
 
 export const detectIntentDetailed = (message: string): IntentDetectionResult => {
-  const text = normalizeText(message)
+  const text = maskMissing(normalizeText(message)).trim()
   if (!text) return { intent: 'unknown', confidence: 0, matchedTerms: [] }
+
+  // Uma pergunta pode conter os mesmos verbos e valores de um lançamento.
+  if (hasAny(text, balanceKeywords)) return { intent: 'show_balance', confidence: 1, matchedTerms: ['saldo'] }
+  if (/\b(quanto|quantos|quantas|resumo|comparar|total|consultar|compare)\b/.test(text)) {
+    return { intent: 'show_summary', confidence: 1, matchedTerms: ['consulta'] }
+  }
+  if (/^(listar|liste|mostrar|mostre|ver|quais|buscar)\b/.test(text)) {
+    return { intent: 'list_transactions', confidence: 1, matchedTerms: ['lista'] }
+  }
+  if (message.trim().endsWith('?') && !/^(criar|registrar|lancar)\b/.test(text)) {
+    return { intent: 'unknown', confidence: 0, matchedTerms: [] }
+  }
+
+  if (/\b(?:caiu|cairam|entrou|entraram|saiu|sairam|vendi|pagamos|recebemos|receberei|pagarei|desembolsei|anota|registra|lanca)\b/.test(text)
+      || /^(?:uma? )?(?:entrada|saida|despesa|receita)\b/.test(text)
+      || /^[+-]\s*(?:r\$|\d)/.test(text)) {
+    return { intent: 'create_transaction', confidence: 0.8, matchedTerms: ['movimento'] }
+  }
 
   const scoreMap = new Map<AssistantIntent, number>()
   const termsMap = new Map<AssistantIntent, string[]>()
@@ -35,7 +54,7 @@ export const detectIntentDetailed = (message: string): IntentDetectionResult => 
   for (const [intent, rule] of Object.entries(intentRules) as Array<[AssistantIntent, (typeof intentRules)[keyof typeof intentRules]]>) {
     if (intent === 'unknown') continue
 
-    const keywordMatches = rule.keywords.filter((keyword) => includesWholeWord(text, keyword) || text.includes(keyword))
+    const keywordMatches = rule.keywords.filter((keyword) => includesWholeWord(text, keyword))
     if (keywordMatches.length > 0) {
       addScore(scoreMap, termsMap, intent, keywordMatches.length * rule.weight, keywordMatches)
     }

@@ -22,14 +22,14 @@ const looksLikeYear = (value: number): boolean =>
 export const extractAmount = (message: string): number | null => {
   const text = normalizeText(message)
 
-  const explicit = text.match(/r\$\s*(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/)
+  const explicit = text.match(/r\$\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/)
   if (explicit?.[1]) return parseMoney(explicit[1])
 
-  const withCurrencyWord = text.match(/(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:reais|real)\b/)
+  const withCurrencyWord = text.match(/(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:reais|real)\b/)
   if (withCurrencyWord?.[1]) return parseMoney(withCurrencyWord[1])
 
   const actionProximity = text.match(
-    /\b(?:gastei|paguei|recebi|ganhei|entrou|comprei|registrar|adicionar|valor|por)\b[^0-9]{0,15}(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/
+    /\b(?:gastei|paguei|recebi|ganhei|entrou|comprei|registrar|adicionar|valor|por)\b[^0-9]{0,15}(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)/
   )
   if (actionProximity?.[1]) {
     const amount = parseMoney(actionProximity[1])

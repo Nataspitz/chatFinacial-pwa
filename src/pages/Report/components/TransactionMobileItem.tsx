@@ -1,3 +1,5 @@
+import { reportRowKey } from '../../../utils/report-period'
+import { TransactionDates } from './TransactionDates'
 import { useState, type MouseEvent } from 'react'
 import { FiChevronDown, FiChevronUp, FiMoreVertical } from 'react-icons/fi'
 import { Button, ButtonLoading } from '../../../components/ui'
@@ -36,7 +38,7 @@ export const TransactionMobileItem = ({
   transaction
 }: TransactionMobileItemProps): JSX.Element => {
   const [isExpanded, setIsExpanded] = useState(false)
-  const isEditing = editingId === transaction.id && editingDraft !== null
+  const isEditing = editingId === reportRowKey(transaction) && editingDraft !== null
   const statusLabel = getTransactionStatusLabel(transaction)
   const hasZeroImpact = isRefundedOrCanceled(transaction)
 
@@ -181,7 +183,7 @@ export const TransactionMobileItem = ({
           <div className={styles.mobileSummaryRow}>
             <div className={styles.mobileSummaryItem}>
               <span className={styles.mobileLabel}>Data</span>
-              <div className={styles.mobileValue}>{formatDate(transaction.date)}</div>
+              <div className={styles.mobileValue}><TransactionDates item={transaction} /></div>
             </div>
             <div className={styles.mobileSummaryItem}>
               <span className={styles.mobileLabel}>Nome</span>

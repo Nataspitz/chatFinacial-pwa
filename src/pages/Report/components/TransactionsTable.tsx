@@ -1,3 +1,4 @@
+import { reportRowKey } from '../../../utils/report-period'
 import { useMemo, useState } from 'react'
 import { FiChevronDown, FiChevronUp } from 'react-icons/fi'
 import { ContentCard } from '../../../components/organisms/ContentCard/ContentCard'
@@ -67,7 +68,7 @@ export const TransactionsTable = ({
     transaction: Transaction,
     coordinates: TransactionContextMenuCoordinates
   ): void => {
-    if (editingId !== null && editingId !== transaction.id) {
+    if (editingId !== null && editingId !== reportRowKey(transaction)) {
       return
     }
 

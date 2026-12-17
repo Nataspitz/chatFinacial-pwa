@@ -10,6 +10,8 @@ interface ExportReportModalProps {
   dayOptions: string[]
   totalEntries: number
   totalOutcomes: number
+  byConfirmation: boolean
+  forecastCount: number
   resultBalance: number
   feedback: string
   isExporting: boolean
@@ -26,6 +28,8 @@ export const ExportReportModal = ({
   dayOptions,
   totalEntries,
   totalOutcomes,
+  byConfirmation,
+  forecastCount,
   resultBalance,
   feedback,
   isExporting,
@@ -137,7 +141,9 @@ export const ExportReportModal = ({
       <div className={styles.exportPreview}>
         <p><strong>Entradas:</strong> {formatCurrency(totalEntries)}</p>
         <p><strong>Saídas:</strong> {formatCurrency(totalOutcomes)}</p>
-        <p><strong>Resultado:</strong> {formatCurrency(resultBalance)}</p>
+        <p><strong>Resultado financeiro realizado:</strong> {formatCurrency(resultBalance)}</p>
+        {byConfirmation ? <p>Por data de confirmação. Somente lançamentos com confirmação registrada.</p>
+          : <p>Por data do lançamento. Previsões fora do resultado: {forecastCount}</p>}
       </div>
 
       {feedback ? <p className={styles.createFeedback}>{feedback}</p> : null}

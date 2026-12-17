@@ -12,7 +12,7 @@ const parseMonthName = (month: string): number | null => {
 
 const toLabelMonth = (month: string): string => monthDisplayByName[month] ?? month
 
-const parseBrDate = (raw: string, referenceDate: Date): Date | null => {
+export const parseBrDate = (raw: string, referenceDate: Date): Date | null => {
   const match = raw.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/)
   if (!match) return null
   const day = Number(match[1])
@@ -96,16 +96,17 @@ export const extractDatePeriod = (message: string, referenceDate = new Date()): 
   }
 
   if (relativeDateTerms.today.some((term) => text.includes(term))) return fromSingleDate(referenceDate, 'hoje')
+  if (/\bamanha\b/.test(text)) return fromSingleDate(addDays(referenceDate, 1), 'amanhã')
   if (relativeDateTerms.yesterday.some((term) => text.includes(term))) return fromSingleDate(addDays(referenceDate, -1), 'ontem')
   if (relativeDateTerms.last7Days.some((term) => text.includes(term))) {
     return fromRange(addDays(referenceDate, -6), referenceDate, 'últimos 7 dias')
   }
   if (relativeDateTerms.lastMonth.some((term) => text.includes(term))) {
-    const lastMonth = addMonths(referenceDate, -1)
+    const lastMonth = addMonths(startOfMonth(referenceDate), -1)
     return fromRange(startOfMonth(lastMonth), endOfMonth(lastMonth), 'mês passado')
   }
   if (relativeDateTerms.nextMonth.some((term) => text.includes(term))) {
-    const nextMonth = addMonths(referenceDate, 1)
+    const nextMonth = addMonths(startOfMonth(referenceDate), 1)
     return fromRange(startOfMonth(nextMonth), endOfMonth(nextMonth), 'próximo mês')
   }
   if (relativeDateTerms.thisMonth.some((term) => text.includes(term))) {

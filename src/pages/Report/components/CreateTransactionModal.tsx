@@ -36,6 +36,7 @@ export const CreateTransactionModal = ({
   onClose,
   onSubmit
 }: CreateTransactionModalProps): JSX.Element => {
+  const blocked = Boolean(form.date && auditLockCutoffDate && form.date < auditLockCutoffDate)
   const currentCategoryOptions = categoryOptions[form.type].map((item) => item.name)
   const getFirstCategoryForType = (type: TransactionType): string =>
     categoryOptions[type][0]?.name ?? getDefaultTransactionCategory()
@@ -46,7 +47,7 @@ export const CreateTransactionModal = ({
       className={styles.createForm}
       onSubmit={(event) => {
         event.preventDefault()
-        onSubmit()
+        if (!blocked) onSubmit()
       }}
     >
       <label className={`${styles.createField} ${styles.createFieldType}`}>
@@ -97,10 +98,14 @@ export const CreateTransactionModal = ({
         <span>Data</span>
         <input
           type="date"
+          aria-invalid={blocked}
           min={auditLockCutoffDate}
           value={form.date}
           onChange={(event) => setForm((prev) => ({ ...prev, date: event.target.value }))}
         />
+        {blocked && <small role="alert" className={styles.createFeedback}>
+          A auditoria bloqueia lançamentos anteriores a {auditLockCutoffDate.split('-').reverse().join('/')}. Escolha uma data a partir desse dia.
+        </small>}
       </label>
 
       <label className={styles.createField}>
@@ -186,7 +191,7 @@ export const CreateTransactionModal = ({
         <Button type="button" variant="ghost" onClick={onClose} disabled={isCreating}>
           Cancelar
         </Button>
-        <ButtonLoading type="submit" loading={isCreating}>
+        <ButtonLoading type="submit" disabled={blocked} loading={isCreating}>
           Salvar transação
         </ButtonLoading>
       </div>

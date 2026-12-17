@@ -2016,3 +2016,20 @@
 
 .searchInputWrap input { box-shadow: none; }
 .resultHeader { box-shadow: var(--panel-shadow); }
+
+.dateBasis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-primary);
+}
+.dateBasis select {
+  max-width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--card-border);
+  background: var(--bg-secondary);
+  color: inherit;
+}

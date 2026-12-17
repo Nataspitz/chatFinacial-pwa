@@ -1,4 +1,7 @@
-import { createTransactionFromDraft, executeIntent } from '../actions/executeAssistantAction'
+import { correctDraft } from '../../brain/corrections'
+import catalog from '../../brain/catalog.json'
+import { parseBrDate } from '../extractors/date.extractor'
+import { createTransactionFromDraft, executeIntent, validateDraft } from '../actions/executeAssistantAction'
 import { buildSession, clearPendingSession, mergeSlots, readSession, updatePendingSession } from '../context/assistantContext.store'
 import { handleGreetingIntent } from '../intents/greeting.intent'
 import { handleHelpIntent } from '../intents/help.intent'
@@ -67,6 +70,14 @@ const buildContextSession = (
     lastResult: filters.period ? { count, period: filters.period } : { count }
   })
 
+const suggestedReplies = (slot: AssistantChatSessionState['pendingSlot'], slots: AssistantEntities) => {
+  const options = slot === 'type' ? ['Entrada', 'Saída']
+    : slot === 'date' ? ['Ontem', 'Hoje', 'Amanhã']
+    : slot === 'description' && slots.type ? catalog[slots.type].slice(0, 4).map(option => option.name)
+    : []
+  return [...options, 'Cancelar'].map(label => ({ label, value: label }))
+}
+
 const buildQuestion = (
   userId: string,
   intent: AssistantIntent,
@@ -84,7 +95,7 @@ const buildQuestion = (
             { label: 'Este mês', value: 'este mes' },
             { label: 'Mês passado', value: 'mes passado' }
           ]
-        : undefined
+        : intent === 'create_transaction' ? suggestedReplies(missingSlots[0], slots) : undefined
   },
   session: updatePendingSession(userId, intent, slots, missingSlots)
 })
@@ -105,12 +116,13 @@ const shouldUseContext = (message: string): boolean => {
 }
 
 const keepContext = (intent: AssistantIntent): boolean =>
-  intent === 'list_transactions' || intent === 'show_summary' || intent === 'show_balance'
+  intent === 'analyze_transactions' || intent === 'list_transactions' || intent === 'show_summary' || intent === 'show_balance'
 
 export const handleAssistantMessage = async ({
   userId,
   message,
   session,
+  lockedBefore,
   referenceDate = new Date()
 }: HandleChatMessageParams): Promise<HandleChatMessageResult> => {
   const text = normalizeText(message)
@@ -123,8 +135,42 @@ export const handleAssistantMessage = async ({
     }
   }
 
+  const detected = detectIntentDetailed(message)
+  const dateToken = text.match(/\b\d{1,2}\/\d{1,2}(?:\/\d{4})?\b/)?.[0]
+  if (dateToken && !parseBrDate(dateToken, referenceDate)) {
+    if (!currentSession?.draft && !keepContext(detected.intent) &&
+        (detected.intent === 'create_transaction' || currentSession?.pendingIntent === 'create_transaction')) {
+      const fields = extractSlots(message, 'create_transaction', referenceDate)
+      const known = currentSession?.pendingIntent === 'create_transaction' ? currentSession.slots : {}
+      const slots = { ...mergeSlots(fields, known), date: undefined }
+      const missing = getMissingSlots('create_transaction', slots)
+      return buildQuestion(userId, 'create_transaction', slots,
+        'Data inválida (' + dateToken + '). ' + askForMissingSlot(missing[0], 'create_transaction'), missing)
+    }
+    return {
+      response: { type: 'question', message: 'Data inválida (' + dateToken + '). Informe um dia válido no formato DD/MM/AAAA.' },
+      session: currentSession
+    }
+  }
+  if (currentSession?.pendingIntent === 'create_transaction' && keepContext(detected.intent)) {
+    const context = clearPendingSession(currentSession, userId)
+    const query = await handleAssistantMessage({ userId, message, session: context, referenceDate })
+    return {
+      response: query.response,
+      session: buildSession(userId, { ...currentSession, lastFilters: query.session?.lastFilters, lastIntent: detected.intent })
+    }
+  }
+
   if (currentSession?.draft) {
-    if (isCommand(text, CONFIRM_WORDS)) {
+    if (CONFIRM_WORDS.includes(text) && !message.includes('?')) {
+      if (lockedBefore && currentSession.draft.date < lockedBefore) {
+        return {
+          response: { type: 'text', message: 'A auditoria bloqueia essa data. Corrija a data no cartão antes de confirmar.' },
+          session: currentSession
+        }
+      }
+      const invalid = validateDraft(currentSession.draft)
+      if (invalid) return { response: { type: 'text', message: invalid }, session: currentSession }
       const response = await createTransactionFromDraft(userId, currentSession.draft)
       const nextSession = clearPendingSession(currentSession, userId)
       return {
@@ -162,10 +208,20 @@ export const handleAssistantMessage = async ({
   }
 
   if (currentSession?.pendingIntent) {
-    const mergedSlots = mergeSlots(
-      currentSession.slots,
-      extractSlots(message, currentSession.pendingIntent, referenceDate)
-    )
+    const next: AssistantEntities = extractSlots(message, currentSession.pendingIntent, referenceDate)
+    if (currentSession.pendingIntent === 'create_transaction') {
+      const patch = correctDraft(message, referenceDate)
+      const correction = /^(?:na verdade|corrigindo|corrija|era|o valor|valor|foi)\b/.test(text)
+      if (currentSession.slots.description || correction) delete next.description
+      if (currentSession.slots.amount && !correction) delete next.amount
+      if (currentSession.slots.type && !correction) delete next.type
+      if (currentSession.slots.categoryHint && !next.description) delete next.categoryHint
+      if (patch) {
+        const { amount, description, type, date, categoryHint, paymentMethod } = patch
+        Object.assign(next, mergeSlots(next, { amount, description, type, date, categoryHint, paymentMethod }))
+      }
+    }
+    const mergedSlots = mergeSlots(currentSession.slots, next)
     const missingSlots = getMissingSlots(currentSession.pendingIntent, mergedSlots)
 
     if (missingSlots.length > 0) {
@@ -207,11 +263,15 @@ export const handleAssistantMessage = async ({
     }
   }
 
-  const detected = detectIntentDetailed(message)
   let intent = detected.intent
   let slots = extractSlots(message, intent, referenceDate)
 
-  if (intent === 'unknown' && shouldUseContext(message) && currentSession?.lastIntent && currentSession.lastFilters) {
+  if (keepContext(intent) && text.includes('desse periodo') && currentSession?.lastFilters) {
+    slots = { ...mergeSlots(currentSession.lastFilters, slots), comparePrevious: false }
+    if (intent === 'list_transactions' && slots.scope === 'compare') slots.scope = 'confirmed'
+  }
+
+  if (intent === 'unknown' && shouldUseContext(message) && currentSession?.lastIntent && keepContext(currentSession.lastIntent) && currentSession.lastFilters) {
     intent = currentSession.lastIntent
     slots = mergeSlots(currentSession.lastFilters, extractSlots(message, intent, referenceDate))
   }
@@ -243,7 +303,7 @@ export const handleAssistantMessage = async ({
   }
 
   if (intent === 'show_summary' || intent === 'show_balance' || intent === 'analyze_transactions') {
-    if (!hasListFilter(slots)) {
+    if (!slots.period && !text.includes('desse periodo')) {
       slots = { ...slots, period: monthPeriod(referenceDate) }
     }
   }

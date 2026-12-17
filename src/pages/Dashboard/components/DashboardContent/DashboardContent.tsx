@@ -14,6 +14,7 @@ interface DashboardContentProps {
   periodLabel: string
   revenue: number
   expense: number
+  annual: boolean
   executiveProfit: number
   executiveMargin: number | null
   variationAmount: number
@@ -34,6 +35,7 @@ export const DashboardContent = ({
   categoryBreakdown,
   revenue,
   expense,
+  annual,
   executiveProfit,
   executiveMargin,
   variationAmount,
@@ -56,6 +58,7 @@ export const DashboardContent = ({
 
       <SectionContainer title="Resumo executivo" description={`Período selecionado: ${periodLabel}`}>
         <ExecutiveCards
+          annual={annual}
           revenue={withPrivacyMask(formatCurrency(revenue))}
           expense={withPrivacyMask(formatCurrency(expense))}
           profit={withPrivacyMask(formatCurrency(executiveProfit))}

@@ -1,3 +1,5 @@
+import { confirmationDay, reportRowKey } from '../../../utils/report-period'
+import { TransactionDates } from './TransactionDates'
 import { useMemo, useState, type MouseEvent } from 'react'
 import {
   FiAlertTriangle,
@@ -55,6 +57,7 @@ const getPeriodLabel = (transaction: Transaction): string => {
 }
 
 interface ReportAgendaViewProps {
+  byConfirmation?: boolean
   transactions: Transaction[]
   categoryOptions: {
     entrada: string[]
@@ -82,6 +85,7 @@ interface ReportAgendaViewProps {
 type AgendaFilter = 'all' | 'entrada' | 'saida' | 'pending'
 
 export const ReportAgendaView = ({
+  byConfirmation,
   transactions,
   categoryOptions,
   confirmingId,
@@ -103,10 +107,13 @@ export const ReportAgendaView = ({
   isActionLocked
 }: ReportAgendaViewProps): JSX.Element => {
   const transactionDates = useMemo(
-    () => Array.from(new Set(transactions.map((item) => normalizeDate(item.date)))).sort(),
-    [transactions]
+    () => Array.from(new Set(transactions.map((item) => (byConfirmation ? confirmationDay(item) : normalizeDate(item.date))))).sort(),
+    [transactions, byConfirmation]
   )
-  const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()))
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const today = toDateKey(new Date())
+    return transactionDates.includes(today) ? today : transactionDates[0] ?? today
+  })
   const [filter, setFilter] = useState<AgendaFilter>('all')
   const [contextMenuState, setContextMenuState] = useState<{
     coordinates: TransactionContextMenuCoordinates
@@ -127,7 +134,7 @@ export const ReportAgendaView = ({
   })
 
   const selectedTransactions = transactions
-    .filter((item) => normalizeDate(item.date) === selectedDate)
+    .filter((item) => (byConfirmation ? confirmationDay(item) : normalizeDate(item.date)) === selectedDate)
     .filter((item) => {
       if (filter === 'entrada') return item.type === 'entrada'
       if (filter === 'saida') return item.type === 'saida'
@@ -139,12 +146,12 @@ export const ReportAgendaView = ({
       return b.amount - a.amount
     })
 
-  const allSelectedDateTransactions = transactions.filter((item) => normalizeDate(item.date) === selectedDate)
+  const allSelectedDateTransactions = transactions.filter((item) => (byConfirmation ? confirmationDay(item) : normalizeDate(item.date)) === selectedDate)
   const selectedEntriesTotal = allSelectedDateTransactions
-    .filter((item) => item.type === 'entrada')
+    .filter((item) => item.isConfirmed && item.type === 'entrada')
     .reduce((acc, item) => acc + getFinancialReportAmount(item), 0)
   const selectedOutcomesTotal = allSelectedDateTransactions
-    .filter((item) => item.type === 'saida')
+    .filter((item) => item.isConfirmed && item.type === 'saida')
     .reduce((acc, item) => acc + getFinancialReportAmount(item), 0)
 
   const openContextMenu = (transaction: Transaction, event: MouseEvent<HTMLButtonElement>): void => {
@@ -213,7 +220,7 @@ export const ReportAgendaView = ({
           <div>
             <span>Agenda financeira</span>
             <strong>{formatAgendaDate(selectedDate)}</strong>
-            <p>Visão cronológica baseada nas datas das transações.</p>
+            <p>Totais confirmados por data de {byConfirmation ? 'confirmação' : 'lançamento'}.</p>
           </div>
           <div className={styles.agendaHeroTotals}>
             <article>
@@ -270,7 +277,7 @@ export const ReportAgendaView = ({
           <p className={styles.empty}>Nenhuma transação encontrada para essa data.</p>
         ) : (
           selectedTransactions.map((transaction) => {
-            const isEditing = editingId === transaction.id && editingDraft !== null
+            const isEditing = editingId === reportRowKey(transaction) && editingDraft !== null
             return (
               <AgendaTransactionCard
                 key={transaction.id}
@@ -347,7 +354,7 @@ const AgendaTransactionCard = ({
     <article className={`${styles.agendaCard} ${isEntrada ? styles.agendaCardIncome : styles.agendaCardExpense}`.trim()}>
       <div className={styles.agendaTimeRail}>
         <span>{transaction.isConfirmed ? 'Confirmado' : 'Pendente'}</span>
-        <strong>{formatDate(transaction.date)}</strong>
+        <strong><TransactionDates item={transaction} /></strong>
       </div>
 
       <div className={styles.agendaCardIcon}>

@@ -1,3 +1,4 @@
+import type { BatchState } from '../brain/ledger/model'
 import type { Transaction } from '../../../types/transaction.types'
 
 export type AssistantIntent =
@@ -22,6 +23,10 @@ export interface AssistantPeriod {
 }
 
 export interface AssistantEntities {
+  scope?: 'confirmed' | 'forecast' | 'compare'
+  comparePrevious?: boolean
+  exactCategory?: string
+  groupByCategory?: boolean
   period?: AssistantPeriod
   amount?: number
   type?: AssistantTransactionType
@@ -37,6 +42,7 @@ export interface AssistantEntities {
 export type MissingSlot = 'period' | 'amount' | 'type' | 'description' | 'date' | 'paymentMethod'
 
 export interface TransactionDraft {
+  confirmEarly?: boolean
   type: AssistantTransactionType
   amount: number
   description: string
@@ -59,6 +65,7 @@ export interface AssistantChatSessionState {
     period?: AssistantPeriod
   } | null
   pendingAction?: 'create_draft' | null
+  batch?: BatchState | null
   draft?: TransactionDraft | null
   updatedAt: string
 }
@@ -73,8 +80,15 @@ export interface SummaryCategoryTotal {
 
 export type AssistantResponse =
   | {
+      type: 'batch_draft'
+      message: string
+      batch: BatchState
+      quickActions?: AssistantQuickAction[]
+    }
+  | {
       type: 'text'
       message: string
+      unresolved?: true
       quickActions?: AssistantQuickAction[]
     }
   | {
@@ -86,6 +100,7 @@ export type AssistantResponse =
   | {
       type: 'transactions_list'
       message: string
+      byCategory?: SummaryCategoryTotal[]
       data: Transaction[]
       period?: AssistantPeriod
       quickActions?: AssistantQuickAction[]
@@ -98,6 +113,8 @@ export type AssistantResponse =
     }
   | {
       type: 'summary'
+      previous?: { period: AssistantPeriod; incomeTotal: number; expenseTotal: number; balance: number }
+      forecast?: { incomeTotal: number; expenseTotal: number; balance: number }
       message: string
       data: {
         incomeTotal: number
@@ -130,6 +147,7 @@ export interface HandleChatMessageParams {
   userId: string
   message: string
   session: AssistantChatSessionState | null
+  lockedBefore?: string
   referenceDate?: Date
 }
 

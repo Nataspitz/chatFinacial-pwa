@@ -79,7 +79,7 @@ const getConfirmedTransactionAmountAt = (
   todayDate: string
 ): number => {
   const normalizedDate = normalizeTransactionDate(transaction.date)
-  if (!normalizedDate || normalizedDate > targetDate || normalizedDate > todayDate) return 0
+  if (!normalizedDate || normalizedDate > targetDate) return 0
 
   if (transaction.type === 'saida' && transaction.isMonthlyCost) {
     const monthDiff = getMonthDiff(normalizedDate, targetDate)
@@ -91,7 +91,7 @@ const getConfirmedTransactionAmountAt = (
       if (transaction.monthlyEndDate && occurrenceDate > transaction.monthlyEndDate) {
         continue
       }
-      if (occurrenceDate >= baseDate && occurrenceDate <= targetDate && occurrenceDate <= todayDate && transaction.isConfirmed) {
+      if (occurrenceDate >= baseDate && occurrenceDate <= targetDate && (offset === 0 || occurrenceDate <= todayDate) && transaction.isConfirmed) {
         total += transaction.amount
       }
     }

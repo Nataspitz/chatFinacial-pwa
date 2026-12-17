@@ -1,12 +1,11 @@
-import type { AssistantEntities, AssistantIntent, AssistantPeriod } from '../types'
-import { extractAmount } from '../extractors/amount.extractor'
+import { normalizeText } from './normalizeText'
+import type { AssistantEntities, AssistantIntent } from '../types'
+import { parseItem } from '../../brain/batch'
 import { extractCategory, toCategoryHint } from '../extractors/category.extractor'
 import { extractDatePeriod } from '../extractors/date.extractor'
 import { extractDescription } from '../extractors/description.extractor'
 import { extractPaymentMethod } from '../extractors/paymentMethod.extractor'
 import { extractTransactionType } from '../extractors/transactionType.extractor'
-
-const isSingleDay = (period: AssistantPeriod): boolean => period.start === period.end
 
 const extractValueRange = (message: string): { minAmount?: number; maxAmount?: number } => {
   const untilMatch = message.match(/(?:ate|no maximo)\s+r?\$?\s*(\d+(?:[.,]\d{1,2})?)/)
@@ -34,30 +33,29 @@ export const extractSlots = (
   intent: AssistantIntent,
   referenceDate = new Date()
 ): AssistantEntities => {
+  if (intent === 'create_transaction') {
+    const { type, amount, description, date, paymentMethod, categoryHint } = parseItem(message, referenceDate)
+    return { type, amount, description, date, paymentMethod, categoryHint }
+  }
   const period = extractDatePeriod(message, referenceDate) ?? undefined
   const type = extractTransactionType(message) ?? undefined
-  const amount = extractAmount(message) ?? undefined
   const description = extractDescription(message) ?? undefined
   const category = extractCategory(message)
   const categoryHint = toCategoryHint(category) ?? undefined
   const paymentMethod = extractPaymentMethod(message) ?? undefined
   const range = extractValueRange(message)
 
-  if (intent === 'create_transaction') {
-    return {
-      type,
-      amount,
-      description,
-      paymentMethod,
-      date: period && isSingleDay(period) ? period.start : undefined,
-      categoryHint
-    }
-  }
-
   if (intent === 'list_transactions' || intent === 'show_summary' || intent === 'show_balance' || intent === 'analyze_transactions') {
+    const text = normalizeText(message)
+    const scope = /\b(comparar|compare)\b/.test(text) ? 'compare'
+      : /\bsem\b.*\b(futur|previst|pendent)/.test(text) ? 'confirmed'
+      : /\b(previst[oa]s?|futur[oa]s?|pendentes?|agendad[oa]s?)\b/.test(text) ? 'forecast'
+      : /\b(confirmad[oa]s?|realizad[oa]s?)\b/.test(text) ? 'confirmed' : undefined
     const hasDescriptionFilter = /\b(descricao|descri[cç]ao|texto)\b/.test(message.toLowerCase())
 
     return {
+      scope,
+      groupByCategory: text.includes('por categoria') || undefined,
       period,
       type,
       paymentMethod,

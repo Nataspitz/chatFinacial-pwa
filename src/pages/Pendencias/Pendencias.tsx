@@ -80,10 +80,10 @@ const matchesFilter = (notification: FinancialNotification, filter: Notification
   if (filter === 'tomorrow') return notification.date === tomorrow
   if (filter === 'week') return notification.date >= today && notification.date <= addDays(today, 7)
   if (filter === 'overdue') return notification.date < today || notification.tone === 'overdue'
-  if (filter === 'income') return notification.tone === 'income'
-  if (filter === 'payment') return notification.tone === 'payment' || notification.type === 'MONTHLY_COST_DUE'
-  if (filter === 'audit') return notification.tone === 'audit'
-  return notification.date >= today
+  if (filter === 'income') return notification.type.startsWith('INCOME_')
+  if (filter === 'payment') return notification.type.startsWith('PAYMENT_') || notification.type === 'MONTHLY_COST_DUE'
+  if (filter === 'audit') return notification.type === 'AUDIT_REMINDER'
+  return true
 }
 
 const getErrorMessage = (error: unknown, fallback: string): string => {

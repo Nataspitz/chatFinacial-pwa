@@ -1,3 +1,4 @@
+import { ChatProvider } from '../../../src/pages/Chat/ChatState'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { Chat } from '../../../src/pages/Chat/Chat'
@@ -32,7 +33,7 @@ vi.mock('../../../src/features/chat/assistant', async () => {
 
 describe('Chat integration', () => {
   it('renderiza resposta inicial e envia mensagem ao assistente', async () => {
-    render(<Chat />)
+    render(<ChatProvider><Chat /></ChatProvider>)
 
     expect(screen.getByText(/Posso te ajudar a criar uma transação/)).toBeInTheDocument()
 

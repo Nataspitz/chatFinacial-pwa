@@ -1,3 +1,4 @@
+import { reportRowKey } from '../../../utils/report-period'
 import { useAuditPreference } from '../../../contexts/AuditContext'
 import { useState } from 'react'
 import { isFinancialPeriodLocked } from '../../../services/financial-audit-lock'
@@ -97,7 +98,7 @@ export const useReportTransactionActions = ({
         await financeService.deleteTransaction(id)
       }
       await loadTransactions()
-      if (editingId === id) {
+      if (editingDraft?.id === id) {
         setEditingId(null)
         setEditingDraft(null)
       }
@@ -171,7 +172,7 @@ export const useReportTransactionActions = ({
 
   const handleEditStart = (transaction: Transaction): void => {
     const installmentCount = transaction.paymentMethod === 'credito' ? Math.max(1, transaction.installmentCount) : 1
-    setEditingId(transaction.id)
+    setEditingId(reportRowKey(transaction))
     setEditingDraft({
       ...transaction,
       installmentCount,
@@ -321,7 +322,7 @@ export const useReportTransactionActions = ({
 
   const handleEditSave = async (): Promise<void> => {
     if (!editingDraft || !editingId) return
-    const originalTransaction = transactions.find((item) => item.id === editingId)
+    const originalTransaction = transactions.find((item) => item.id === editingDraft.id)
     const isMonthlyCostOccurrenceEdit =
       Boolean(originalTransaction?.isMonthlyCost)
       && Boolean(editingDraft.monthlyCostStartDate)
@@ -367,7 +368,7 @@ export const useReportTransactionActions = ({
         await loadTransactions()
       } else {
         await financeService.updateTransaction(normalizedDraft)
-        setTransactions((prev) => prev.map((item) => (item.id === editingId ? normalizedDraft : item)))
+        setTransactions((prev) => prev.map((item) => (item.id === editingDraft.id ? normalizedDraft : item)))
       }
       setEditingId(null)
       setEditingDraft(null)

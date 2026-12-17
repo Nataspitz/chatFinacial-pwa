@@ -101,6 +101,7 @@ export const Dashboard = (): JSX.Element => {
           categoryBreakdown={dashboard.categoryBreakdown}
           revenue={dashboard.currentTotals.revenue}
           expense={dashboard.currentTotals.expense}
+          annual={dashboard.mode === 'annual'}
           executiveProfit={dashboard.executiveResultAmount}
           executiveMargin={dashboard.executiveMargin}
           variationAmount={dashboard.profitVariationAmount}

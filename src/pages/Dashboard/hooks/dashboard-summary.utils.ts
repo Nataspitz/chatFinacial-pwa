@@ -37,13 +37,9 @@ export const toPeriodTotals = (summary: FinancialMonthlySummary | null): PeriodT
 export const toIsoDate = (date: Date): string =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
-const isOpenFutureTransaction = (dateValue: string, isConfirmed: boolean, todayDate: string): boolean =>
-  dateValue > todayDate && !isConfirmed
-
 const occursInReportMonth = (item: NormalizedTransaction, year: number, month: number, todayDate: string): boolean => {
-  if (item.type === 'saida' && item.isMonthlyCost && !item.isConfirmed) return false
+  if (!item.isConfirmed) return false
   let occurrenceDate = item.date.slice(0, 10)
-  let occurrenceConfirmed = item.isConfirmed
 
   if (!(item.year === year && item.month === month)) {
     if (item.type !== 'saida' || !item.isMonthlyCost) {
@@ -58,13 +54,10 @@ const occursInReportMonth = (item: NormalizedTransaction, year: number, month: n
     const lastDayInTargetMonth = new Date(year, month, 0).getDate()
     const adjustedDay = Math.min(item.day, lastDayInTargetMonth)
     occurrenceDate = `${year}-${String(month).padStart(2, '0')}-${String(adjustedDay).padStart(2, '0')}`
-    occurrenceConfirmed = Boolean(item.isConfirmed) && occurrenceDate <= todayDate
+    if (occurrenceDate > todayDate) return false
   }
 
   if (item.isMonthlyCost && item.monthlyEndDate && occurrenceDate > item.monthlyEndDate) return false
-  if (isOpenFutureTransaction(occurrenceDate, occurrenceConfirmed, todayDate)) {
-    return false
-  }
 
   return true
 }

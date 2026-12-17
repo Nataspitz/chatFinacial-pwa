@@ -25,6 +25,7 @@ export const buildSession = (
   lastResult: patch.lastResult ?? null,
   pendingAction: patch.pendingAction ?? null,
   draft: patch.draft ?? null,
+  batch: patch.batch ?? null,
   updatedAt: nowIso()
 })
 
@@ -75,7 +76,8 @@ export const clearPendingSession = (
     slots: {},
     missingSlots: [],
     pendingAction: null,
-    draft: null
+    draft: null,
+    batch: null
   })
 }
 

@@ -14,6 +14,7 @@ export interface CashPlanningSummary {
 }
 
 export interface CashPlanningAlert {
+  system?: boolean
   type: 'info' | 'warning' | 'danger'
   message: string
 }
@@ -226,9 +227,10 @@ export const getCashPlanningPageData = (
         }]
       : [])
   ]
-  const withoutReserved = plannings.filter((planning) => planning.targetAmount > 0 && planning.reservedAmount <= 0).length
-  const withoutRule = plannings.filter((planning) => planning.allocationType === 'NONE').length
-  const withoutForecast = plannings.filter((planning) => planning.targetAmount > 0 && planning.forecastLabel === 'Configure uma regra').length
+  const manual = plannings.filter(plan => !plan.isSystem)
+  const withoutReserved = manual.filter((planning) => planning.targetAmount > 0 && planning.reservedAmount <= 0).length
+  const withoutRule = manual.filter((planning) => planning.allocationType === 'NONE').length
+  const withoutForecast = manual.filter((planning) => planning.targetAmount > 0 && planning.forecastLabel === 'Configure uma regra').length
 
   if (withoutReserved > 0) {
     alerts.push({
@@ -251,11 +253,17 @@ export const getCashPlanningPageData = (
     })
   }
 
-  if (activeTargetAmount > 0 && reservedActive === 0) {
+  const manualTarget = manual.reduce((total, plan) => total + plan.targetAmount, 0)
+  if (manualTarget > 0 && manual.every(plan => !plan.reservedAmount)) {
     alerts.push({
       type: 'danger',
-      message: `Há ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(activeTargetAmount)} em alvos ativos, mas nenhum valor reservado ainda.`
+      message: `Há ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(manualTarget)} em alvos ativos, mas nenhum valor reservado ainda.`
     })
+  }
+
+  const automatic = plannings.filter(plan => plan.isSystem && plan.allocationType === 'NONE')
+  if (automatic.length) {
+    alerts.push({ type: 'info', system: true, message: 'Sem regra mensal automática: ' + automatic.map(plan => plan.name).join(', ') })
   }
 
   return {

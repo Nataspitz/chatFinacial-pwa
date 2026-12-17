@@ -114,61 +114,6 @@
   line-height: 1.62;
 }
 
-.promptActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  padding-inline: 0;
-}
-
-.promptAction {
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 999px;
-  background: color-mix(in srgb, #070b12 82%, #5b96ff 18%);
-  color: #f4f7fb;
-  font-size: 0.92rem;
-  line-height: 1;
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, #ffffff 8%, transparent),
-    0 10px 26px color-mix(in srgb, #020617 20%, transparent);
-}
-
-.promptAction svg {
-  width: 17px;
-  height: 17px;
-}
-
-.promptAction:hover:not(:disabled) {
-  background: color-mix(in srgb, #0b1020 74%, #8fb0ff 26%);
-  transform: translateY(-1px);
-}
-
-.promptAction:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.income svg {
-  color: #22d3ee;
-}
-
-.expense svg {
-  color: #fda4af;
-}
-
-.summary svg {
-  color: #a7c2ff;
-}
-
-.list svg {
-  color: #c4b5fd;
-}
-
 .messageActions {
   display: flex;
   flex-wrap: wrap;
@@ -244,11 +189,11 @@
 }
 
 .positiveValue {
-  color: var(--success-color);
+  color: var(--success-500);
 }
 
 .negativeValue {
-  color: var(--danger-color);
+  color: var(--danger-500);
 }
 
 .actionButton,
@@ -381,8 +326,8 @@
 
 @media (max-width: 900px) {
   .page {
-    height: calc(100vh - 132px - env(safe-area-inset-bottom));
-    min-height: 520px;
+    height: calc(100dvh - 154px - env(safe-area-inset-bottom));
+    min-height: 330px;
   }
 
   .messages {
@@ -410,10 +355,6 @@
     width: 100%;
   }
 
-  .promptAction {
-    width: 100%;
-    justify-content: center;
-  }
 }
 
 .chatPanel {
@@ -429,7 +370,7 @@
 }
 .bubble.user { background: var(--accent-surface); }
 .message :is(.role,.time), .textarea::placeholder { color: var(--text-secondary); }
-.textarea, .promptAction, .messageActionButton, .draftCard, .metricCard, .transactionItem, .actionButtonSecondary {
+.textarea, .messageActionButton, .draftCard, .metricCard, .transactionItem, .actionButtonSecondary {
   background: var(--bg-secondary);
   color: var(--text-primary);
   border: 1px solid var(--card-border);
@@ -437,4 +378,72 @@
 }
 .sendButton { background: var(--accent-surface); color: white; box-shadow: var(--shadow-md); }
 
-[data-theme='light'] .promptAction svg { color: var(--brand-700); }
+
+.draftCard {
+  padding: 12px;
+  border-radius: 12px;
+  min-width: 0;
+}
+.draftCard label {
+  display: grid;
+  gap: 6px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.draftCard input, .draftCard select {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  border: 1px solid var(--card-border);
+  border-radius: 8px;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  font-size: 16px;
+}
+.draftCard select:disabled { opacity: 1; }
+@media (max-width: 480px) {
+  .draftCard label { min-width: 0; }
+  .draftCard label:nth-of-type(3), .draftCard label:nth-of-type(4), .draftCard label:nth-of-type(7) { grid-column: 1 / -1; }
+  .draftCard input, .draftCard select { padding: 6px 3px; min-height: 42px; }
+  .draftCard input[type="date"] { font-size: 14px; }
+  .draftCard .suggestions button { font-size: .8rem; padding: 7px 9px; }
+}
+
+.messages, .message { grid-template-columns: minmax(0, 1fr); }
+.tools { grid-column: 1 / -1; display: flex; gap: 8px; }
+.tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--card-border);
+  border-radius: 10px;
+  padding: 7px 12px;
+  min-height: 38px;
+  cursor: pointer;
+}
+.tools button[aria-expanded=true], .suggestions button[aria-pressed=true] {
+  background: var(--accent-surface);
+  color: white;
+}
+.draftCard .suggestions, .draftCard .suggestions div {
+  padding: 0;
+  background: transparent;
+  gap: 8px;
+  grid-column: 1 / -1;
+}
+.draftCard .suggestions div { display: flex; }
+.warning { grid-column: 1 / -1; color: var(--text-primary); border-left: 3px solid #df993e; padding-left: 10px; }
+.bubble, .message, .responseBlock, .composer, .textarea { min-width: 0; }
+@media (max-width: 640px) {
+  .messages { padding: 14px 10px; gap: 16px; }
+  .composer { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 10px; }
+  .sendButton { min-width: 48px; padding: 10px; }
+  .sendButton span span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .bubble { padding: 14px; }
+  .textarea { font-size: 16px; }
+  .draftCard { padding: 8px; }
+  .messageActions button { min-height: 42px; }
+}
